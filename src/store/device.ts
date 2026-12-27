@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { GX49, type DeviceProfile } from '@/devices'
 import type { PortInfo } from '@/midi/match'
+import type { BufferMode } from '@/audio/context'
 
 export type MidiStatus = 'initializing' | 'unsupported' | 'denied' | 'searching' | 'connected'
 export type AudioStatus = 'loading' | 'ready' | 'error'
@@ -26,6 +27,16 @@ type DeviceState = {
   audioStatus: AudioStatus
   audioProgress: number // 0..1
   masterDb: number
+  metronomeDb: number
+  bufferMode: BufferMode
+
+  /** Median tap offset from timing calibration (ms, + = player's events arrive late). */
+  inputOffsetMs: number | null
+  /** Manual correction for output devices that misreport their latency (ms). */
+  audioOffsetMs: number
+
+  route: 'connect' | 'latency'
+  overlay: boolean
 }
 
 export const useDevice = create<DeviceState>(() => ({
@@ -43,6 +54,12 @@ export const useDevice = create<DeviceState>(() => ({
   audioStatus: 'loading',
   audioProgress: 0,
   masterDb: -6,
+  metronomeDb: -8,
+  bufferMode: 'lowest',
+  inputOffsetMs: null,
+  audioOffsetMs: 0,
+  route: 'connect',
+  overlay: false,
 }))
 
 /** Range shown on the keyboard mirror: calibrated range, or the profile default until then. */

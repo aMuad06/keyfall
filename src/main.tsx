@@ -9,13 +9,14 @@ startRuntime()
 
 if (import.meta.env.DEV) {
   // Handle for test scripts driving the app over the DevTools protocol (see scripts/drive.mjs).
-  Promise.all([import('@/midi/bus'), import('@/store/device'), import('@/game/live-input'), import('@/audio/context')]).then(
-    ([bus, device, live, audio]) => {
+  Promise.all([import('@/midi/bus'), import('@/store/device'), import('@/game/live-input'), import('@/audio/context'), import('@/audio/latency-monitor')]).then(
+    ([bus, device, live, audio, lat]) => {
       ;(window as unknown as Record<string, unknown>).__keyfall = {
         midi: bus.virtualMidi,
         state: device.useDevice.getState,
         live: live.liveInput,
-        audioContext: () => audio.initAudioContext().rawContext,
+        audioContext: () => audio.audioContext(),
+        latency: () => lat.latencyMonitor.stats(),
       }
     },
   )

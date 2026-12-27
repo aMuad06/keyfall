@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { drawKeyboard, readKeyboardStyle, type LabelMode } from '@/game/keyboard-renderer'
-import { isBlack, keyAt, layoutKeys } from '@/game/keyboard-layout'
+import { drawKeyboard, readKeyboardStyle, type KeyHighlight, type LabelMode } from '@/game/keyboard-renderer'
+import { keyAt, layoutKeys } from '@/game/keyboard-layout'
 import { liveInput } from '@/game/live-input'
 import { virtualMidi } from '@/midi/bus'
 
@@ -13,8 +13,8 @@ type Props = {
   interactive?: boolean
 }
 
-const PRESSED_WHITE = '#f2b544'
-const PRESSED_BLACK = '#b9842a'
+/** Free-play highlight. During songs, keys will light in the hand colour or wrong-note red. */
+const PRESSED = '#f2b544'
 
 /**
  * Canvas keyboard mirror. A rAF loop redraws only when the live input snapshot
@@ -43,12 +43,12 @@ export function KeyboardMirror({ lowest, count, labels = 'c-only', className, in
     })
     ro.observe(canvas)
 
-    const pressed = new Map<number, string>()
+    const pressed = new Map<number, KeyHighlight>()
     const frame = () => {
       if (drawnVersion !== liveInput.version && size.w > 0) {
         pressed.clear()
-        for (const note of liveInput.down.keys()) {
-          pressed.set(note, isBlack(note) ? PRESSED_BLACK : PRESSED_WHITE)
+        for (const [note, velocity] of liveInput.down) {
+          pressed.set(note, { color: PRESSED, strength: velocity / 127 })
         }
         drawKeyboard(ctx, { lowest, count, width: size.w, height: size.h, style, labels, pressed })
         drawnVersion = liveInput.version

@@ -6,12 +6,25 @@ import { Toaster } from '@/components/ui/sonner'
 import { KeyboardMirror } from '@/components/KeyboardMirror'
 import { installDevKeys } from '@/midi/dev-keys'
 import { displayRange, useDevice } from '@/store/device'
+import { DebugOverlay } from '@/components/DebugOverlay'
 import { ConnectScreen } from './ConnectScreen'
+import { LatencyScreen } from './LatencyScreen'
+import { toggleOverlay } from './runtime'
 
 const DEV = import.meta.env.DEV
 
 export function App() {
   const { lowest, count } = useDevice(useShallow(displayRange))
+  const route = useDevice((s) => s.route)
+  const overlay = useDevice((s) => s.overlay)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === '`' && !e.metaKey && !e.ctrlKey) toggleOverlay()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   useEffect(() => {
     if (!DEV) return
@@ -22,15 +35,16 @@ export function App() {
   return (
     <div className="flex h-full flex-col">
       <StatusBar />
-      <main className="flex min-h-0 flex-1 items-center overflow-y-auto p-8">
-        <ConnectScreen />
+      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto p-8">
+        {route === 'connect' ? <ConnectScreen /> : <LatencyScreen />}
       </main>
       {DEV && (
         <p className="px-4 pb-1.5 text-[13px] text-muted-foreground">
           Dev keyboard: click keys, or A W S E D F T G Y H U J K · Z/X octave · Shift = pedal
         </p>
       )}
-      <KeyboardMirror lowest={lowest} count={count} interactive={DEV} className="h-40 w-full shrink-0" />
+      <KeyboardMirror lowest={lowest} count={count} interactive={DEV} className="h-44 w-full shrink-0" />
+      {overlay && <DebugOverlay />}
       <Toaster position="top-center" />
     </div>
   )

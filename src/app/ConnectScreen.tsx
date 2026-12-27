@@ -1,4 +1,4 @@
-import { AlertTriangle, Cable, Check, Keyboard, RotateCcw, Volume2 } from 'lucide-react'
+import { Activity, AlertTriangle, Cable, Check, Keyboard, RotateCcw, Timer, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
@@ -6,17 +6,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Slider } from '@/components/ui/slider'
 import { noteName } from '@/game/keyboard-layout'
 import { useDevice } from '@/store/device'
-import { recalibrate, selectPort, setMasterVolume } from './runtime'
+import { navigate, recalibrate, selectPort, setAudioOffset, setBufferMode, setMasterVolume, toggleOverlay } from './runtime'
 
 const AUTO = '__auto__'
 
 export function ConnectScreen() {
   return (
-    <div className="mx-auto grid w-full max-w-4xl gap-5 md:grid-cols-[1fr_300px]">
-      <DeviceCard />
+    // my-auto centres vertically when there's room and scrolls cleanly when there isn't.
+    <div className="m-auto grid w-full max-w-5xl gap-5 md:grid-cols-2">
+      <div className="flex flex-col gap-5">
+        <DeviceCard />
+        <SoundCard />
+      </div>
       <div className="flex flex-col gap-5">
         <LastNoteCard />
-        <SoundCard />
+        <TimingCard />
       </div>
     </div>
   )
@@ -207,6 +211,70 @@ function SoundCard() {
             />
           </>
         )}
+      </CardContent>
+    </Card>
+  )
+}
+
+function TimingCard() {
+  const { inputOffsetMs, audioOffsetMs, bufferMode, overlay } = useDevice()
+  return (
+    <Card>
+      <CardHeader className="pb-0">
+        <CardTitle className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+          <Timer className="size-4" /> Timing
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-5">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="font-medium">Input offset</p>
+            <p className="tabular text-[15px] text-muted-foreground">
+              {inputOffsetMs === null ? 'Not calibrated yet' : `${inputOffsetMs > 0 ? '+' : ''}${inputOffsetMs} ms`}
+            </p>
+          </div>
+          <Button variant={inputOffsetMs === null ? 'default' : 'outline'} onClick={() => navigate('latency')}>
+            {inputOffsetMs === null ? 'Calibrate timing' : 'Recalibrate'}
+          </Button>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <label htmlFor="audio-offset" className="flex justify-between text-[15px]">
+            <span>Audio output offset</span>
+            <span className="tabular text-muted-foreground">{audioOffsetMs > 0 ? '+' : ''}{audioOffsetMs} ms</span>
+          </label>
+          <Slider
+            id="audio-offset"
+            min={-100}
+            max={250}
+            step={1}
+            value={[audioOffsetMs]}
+            onValueChange={([v]) => setAudioOffset(v)}
+            onValueCommit={([v]) => setAudioOffset(v, true)}
+            aria-label="Audio output offset"
+          />
+          <p className="text-[13px] text-muted-foreground">
+            Only for output devices that report their delay wrongly (some Bluetooth headphones). Leave at 0 otherwise.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <label htmlFor="buffer" className="text-[15px]">Audio buffer</label>
+          <Select value={bufferMode} onValueChange={(v) => setBufferMode(v as 'lowest' | 'safe')}>
+            <SelectTrigger id="buffer" className="h-10 w-full text-[15px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="lowest">Lowest latency (2.7 ms)</SelectItem>
+              <SelectItem value="safe">Safe (5.3 ms), if you hear crackles</SelectItem>
+            </SelectContent>
+          </Select>
+          <p className="text-[13px] text-muted-foreground">Takes effect the next time Keyfall starts.</p>
+        </div>
+
+        <Button variant="ghost" className="-ml-3 self-start text-muted-foreground" onClick={toggleOverlay}>
+          <Activity /> {overlay ? 'Hide' : 'Show'} latency overlay <kbd className="ml-1 text-[13px]">`</kbd>
+        </Button>
       </CardContent>
     </Card>
   )

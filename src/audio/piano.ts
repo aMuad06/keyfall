@@ -1,5 +1,4 @@
 import * as Tone from 'tone'
-import { initAudioContext } from './context'
 import { SustainTracker } from './sustain'
 
 type Layer = { id: string; minVelocity: number; maxVelocity: number }
@@ -25,8 +24,8 @@ export class Piano {
   private sustain = new SustainTracker()
   private loaded = false
 
+  /** Call after initAudioContext(), so Tone is already on the app's native context. */
   constructor() {
-    initAudioContext()
     this.output = new Tone.Volume(0).toDestination()
   }
 
@@ -65,18 +64,19 @@ export class Piano {
     return (this.layers.find((l) => velocity <= l.layer.maxVelocity) ?? this.layers.at(-1))?.sampler
   }
 
-  /** velocity 1..127 */
-  noteOn(note: number, velocity: number): void {
-    if (!this.loaded) return
+  /** velocity 1..127. Returns the audio-context time the note was scheduled at, or null if silent. */
+  noteOn(note: number, velocity: number): number | null {
+    if (!this.loaded) return null
     const now = Tone.immediate()
     // Re-striking a ringing note: let the old voice fade with the normal damper release.
     if (this.sustain.keyDown(note)) this.voiceLayer.get(note)?.triggerRelease(hz(note), now)
     const sampler = this.samplerFor(velocity)
-    if (!sampler) return
+    if (!sampler) return null
     const v = Math.max(1, Math.min(127, velocity)) / 127
     const gain = 1 - VELTRACK + VELTRACK * v * v
     sampler.triggerAttack(hz(note), now, gain)
     this.voiceLayer.set(note, sampler)
+    return now
   }
 
   noteOff(note: number): void {
