@@ -16,6 +16,8 @@ export type StageView = {
   labels: LabelMode
   /** The GX49's octave setting as last detected from its notes (null = unknown). */
   deviceSetting: number | null
+  /** Software octave mode: Keyfall shifts the keys itself, so no button instructions. */
+  autoOctave?: boolean
   /** One-hand runs: hide the other hand's outlines instead of showing them faintly. */
   hideOther?: boolean
   /** A card covers the top of the highway (it shows the octave check itself): no banners. */
@@ -107,7 +109,11 @@ export function drawStage(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
     ctx.textBaseline = 'bottom'
     ctx.fillStyle = rgba(P.hitLine, 0.95)
     const d = z.setting - chart.zones[zi - 1].setting
-    ctx.fillText(`${settingLabel(z.setting)} here  (octave ${d > 0 ? '+' : '−'}${Math.abs(d) > 1 ? ` ×${Math.abs(d)}` : ''})`, stage.keysX + 8, y - 3)
+    ctx.fillText(
+      v.autoOctave ? `${settingLabel(z.setting)} here  (automatic)` : `${settingLabel(z.setting)} here  (octave ${d > 0 ? '+' : '−'}${Math.abs(d) > 1 ? ` ×${Math.abs(d)}` : ''})`,
+      stage.keysX + 8,
+      y - 3,
+    )
   }
 
   // --- pedal lane ---
@@ -223,8 +229,14 @@ export function drawStage(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
     const zone = zoneAt(chart, now)
     const next = chart.zones.find((z) => z.start > now)
     const lead = next ? next.start - now : Infinity
-    const dev = knownSetting(v, now)
-    if (next && lead < Math.max(4000, chart.beatMs * 4)) {
+    const dev = v.autoOctave ? null : knownSetting(v, now)
+    const zi = chart.zones.indexOf(zone)
+    const since = now - zone.start
+    if (v.autoOctave && zi > 0 && since >= 0 && since < 2000) {
+      pill(ctx, stage, 12, `Keys shifted to ${settingLabel(zone.setting).toLowerCase()} for you`, 'muted')
+    } else if (v.autoOctave && next && lead < Math.max(3000, chart.beatMs * 3)) {
+      pill(ctx, stage, 12, `Keys shift ${next.setting > zone.setting ? 'up' : 'down'} to ${settingLabel(next.setting).toLowerCase()} at the dashed line · no buttons needed`, 'muted')
+    } else if (!v.autoOctave && next && lead < Math.max(4000, chart.beatMs * 4)) {
       const secs = Math.max(0, lead / 1000)
       pill(ctx, stage, 12, `${pressInstruction(zone.setting, next.setting)} at the dashed line · ${secs.toFixed(1)} s`, 'amber')
     } else if (dev !== null && dev !== zone.setting && session.phase !== 'finished') {
@@ -265,6 +277,8 @@ export function drawStage(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
       ctx.strokeRect(k.x + 1.5, 0, k.w - 3, H - 2)
     }
   }
+
+  drawMinimap(ctx, stage, v, now, msVisible)
 
   if (v.outlines) {
     ctx.lineWidth = 1
@@ -459,14 +473,14 @@ function drawControlStrip(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
   // Octave LEDs: -3..+3, lit at the setting this part of the song needs; a ring marks the
   // keyboard's detected setting when it differs.
   const oct = zoneAt(v.session.chart, v.session.now()).setting
-  const dev = knownSetting(v, v.session.now())
+  const dev = v.autoOctave ? null : knownSetting(v, v.session.now())
   const ledY = y + h * 0.14
   const span = w * 0.8
   ctx.font = '600 8px -apple-system, sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'bottom'
   ctx.fillStyle = P.ink(0.6)
-  ctx.fillText(`OCT ${oct > 0 ? '+' : ''}${oct}`, x + w / 2, ledY - 4)
+  ctx.fillText(`${v.autoOctave ? 'AUTO' : 'OCT'} ${oct > 0 ? '+' : ''}${oct}`, x + w / 2, ledY - 4)
   for (let i = -3; i <= 3; i++) {
     const cx = x + w * 0.1 + ((i + 3) / 6) * span
     const lit = i === oct
@@ -515,4 +529,52 @@ function pill(ctx: CanvasRenderingContext2D, stage: Stage, y: number, msg: strin
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(msg, x + w / 2, y + 14)
+}
+
+/**
+ * 88-key overview at the top right of the highway: the full piano (A0–C8), the 49 keys in play
+ * now, and where the notes on screen sit. Static between frames except the note marks.
+ */
+function drawMinimap(ctx: CanvasRenderingContext2D, stage: Stage, v: StageView, now: number, msVisible: number) {
+  const LOW = 21
+  const HIGH = 108
+  const whites: number[] = []
+  for (let m = LOW; m <= HIGH; m++) if (!isBlack(m)) whites.push(m)
+  const w = Math.min(300, stage.keysW * 0.28)
+  if (w < 120) return
+  const kw = w / whites.length
+  const h = 16
+  const x0 = stage.keysX + stage.keysW - w - 12
+  const y0 = 50
+  const xOf = (m: number) => {
+    const wi = whites.findIndex((x) => x >= m)
+    return isBlack(m) ? x0 + wi * kw - kw * 0.3 : x0 + wi * kw
+  }
+  ctx.fillStyle = P.shade(P.dark ? 0.35 : 0.06)
+  ctx.beginPath()
+  ctx.roundRect(x0 - 4, y0 - 4, w + 8, h + 8, 6)
+  ctx.fill()
+  ctx.fillStyle = P.ink(0.22)
+  ctx.fillRect(x0, y0, w, h)
+  for (let m = LOW; m <= HIGH; m++) {
+    if (!isBlack(m)) continue
+    ctx.fillStyle = P.shade(P.dark ? 0.7 : 0.35)
+    ctx.fillRect(xOf(m), y0, kw * 0.6, h * 0.6)
+  }
+  // The 49 keys in play (the current zone).
+  const zone = zoneAt(v.session.chart, now)
+  const lo = zone.lowest
+  const hi = lo + stage.keys.length - 1
+  const zx0 = xOf(Math.max(LOW, lo))
+  const zx1 = xOf(Math.min(HIGH, hi)) + kw
+  ctx.strokeStyle = P.primary
+  ctx.lineWidth = 1.5
+  ctx.strokeRect(zx0 + 0.5, y0 - 1.5, zx1 - zx0 - 1, h + 3)
+  // Notes on screen now.
+  for (const n of v.session.chart.notes) {
+    if (n.end < now || n.start > now + msVisible) continue
+    if (n.midi < LOW || n.midi > HIGH) continue
+    ctx.fillStyle = n.active ? HAND[n.hand] : P.ink(0.35)
+    ctx.fillRect(xOf(n.midi), y0 + h - 5, Math.max(2, isBlack(n.midi) ? kw * 0.6 : kw - 0.5), 4)
+  }
 }

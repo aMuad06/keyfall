@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button'
 import { measureLabel } from '@/game/chart'
 import { beatToSeconds, bpmAt } from '@/songs/load'
 import { settingLabel } from '@/songs/zones'
+import { useSettings } from '@/store/settings'
+import { TEST_HOOKS } from '@/lib/test-hooks'
 import type { LearningPlan, Part } from '@/learning/parts'
 import { LEARNING } from '@/learning/learning.config'
 import { coachingCard } from '@/learning/coaching'
@@ -70,7 +72,7 @@ export function LearningPathScreen({ songId }: { songId: string }) {
 
   // Dev handle for acceptance checks over the DevTools protocol.
   useEffect(() => {
-    if (!import.meta.env.DEV) return
+    if (!TEST_HOOKS) return
     const w = window as unknown as { __keyfall?: Record<string, unknown> }
     w.__keyfall = {
       ...(w.__keyfall ?? {}),
@@ -560,7 +562,11 @@ function FullPerformanceCard() {
           <li>Sustain footswitch plugged in {pedal ? '(pressed now)' : '(press it once: the Pedal label in the status bar lights)'}.</li>
           <li>A dynamic velocity curve, not a fixed-velocity setting; pitch bend and mod wheel untouched; transpose at 0.</li>
           <li>Velocity curve and global MIDI channel are set in the GX49's setup functions; Nektar's user guide lists the button combinations.</li>
-          <li>Octave buttons: each part shows its setting; in-song changes get a dashed line and a countdown.</li>
+          {useSettings.getState().octaveMode === 'software' ? (
+            <li>Octave buttons: leave them alone. Keyfall shifts octaves for you; each part's card shows the octave it plays in (Settings → Keyboard to switch to manual).</li>
+          ) : (
+            <li>Octave buttons: each part shows its setting; in-song changes get a dashed line and a countdown.</li>
+          )}
         </ul>
       </div>
     </section>

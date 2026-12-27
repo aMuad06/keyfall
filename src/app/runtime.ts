@@ -16,6 +16,7 @@ import { loadGamePrefs } from '@/store/game'
 import { loadSettings, registerSettingEffects, useSettings } from '@/store/settings'
 import * as Tone from 'tone'
 import { installControls } from '@/midi/controls'
+import { octaveMode, resetHeld, setSoftOffset } from '@/midi/octave'
 
 type DeviceSettings = { manualPortName: string | null; lowestNote: number | null }
 type AudioSettings = { masterDb: number; metronomeDb: number; bufferMode: BufferMode }
@@ -92,7 +93,9 @@ export async function startRuntime() {
     }
     if (e.type !== 'noteon') return
     useDevice.setState({ lastNote: { note: e.note, velocity: e.velocity } })
-    const r = range.onNote(e.note)
+    // Software octave mode: in-app replays are already at song pitch and say nothing about where the keys are.
+    if (e.source === 'replay' && octaveMode() === 'software') return
+    const r = range.onNote(e.raw ?? e.note)
     if (r.kind === 'calibrated') {
       useDevice.setState({ lowestNote: r.lowest, calibrating: false, calibrationMessage: null })
       persistDevice()
@@ -144,6 +147,7 @@ function applyVolume(db: number) {
 
 function silence() {
   piano.panic()
+  resetHeld()
   resetLiveInput()
   useDevice.setState({ pedal: false })
 }
@@ -207,7 +211,17 @@ export function setAudioOffset(ms: number, persist = false) {
 
 /** The game's range zones right now (current and next); empty when not playing. */
 export function expectRanges(lowests: number[]) {
-  if (range) range.expected = lowests
+  if (range) range.expected = octaveMode() === 'software' ? [] : lowests
+}
+
+/**
+ * Software octave mode: shift the keys so the calibrated keyboard plays the zone starting at
+ * `zoneLowest`. null = no zone (outside a song): no shift.
+ */
+export function shiftKeysTo(zoneLowest: number | null) {
+  const d = useDevice.getState()
+  if (zoneLowest === null || d.lowestNote === null || d.calibrating) setSoftOffset(0)
+  else setSoftOffset(zoneLowest - d.lowestNote)
 }
 
 /** A correct hit on a note only reachable at `lowest`: the keyboard must be there. */

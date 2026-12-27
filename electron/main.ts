@@ -13,6 +13,9 @@ if (process.env['KEYFALL_DEBUG_PORT'] && DEV_URL) {
   app.commandLine.appendSwitch('remote-debugging-port', process.env['KEYFALL_DEBUG_PORT'])
 }
 
+// Tests run against a throwaway profile so they never touch the player's progress or settings.
+if (process.env['KEYFALL_USER_DATA']) app.setPath('userData', process.env['KEYFALL_USER_DATA'])
+
 // A MIDI key press is not a "user gesture", so let audio start without a click.
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
 

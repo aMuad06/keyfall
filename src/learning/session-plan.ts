@@ -1,5 +1,5 @@
 import type { Song } from '@/songs/types'
-import { beatToSeconds } from '@/songs/load'
+import { beatToSeconds } from '@/songs/tempo'
 import { LEARNING } from './learning.config'
 import type { LearningPlan, Part } from './parts'
 import {

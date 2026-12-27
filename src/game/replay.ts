@@ -46,7 +46,7 @@ export function replay(session: GameSession, o: ReplayOptions = {}): Promise<voi
       const horizon = performance.now() + 30
       while (i < evs.length && evs[i].at <= horizon) {
         const e = evs[i++]
-        inputBus.receive(e.bytes, e.at, 'virtual')
+        inputBus.receive(e.bytes, e.at, stuckLowest === undefined ? 'replay' : 'virtual')
       }
       if (i < evs.length) setTimeout(pump, Math.max(0, evs[i].at - performance.now() - 25))
       else resolve()

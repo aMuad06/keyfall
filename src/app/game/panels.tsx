@@ -8,6 +8,7 @@ import { noteName } from '@/game/keyboard-layout'
 import type { GameMode } from '@/game/session'
 import type { Song } from '@/songs/types'
 import { lowestFor, pressInstruction, settingLabel } from '@/songs/zones'
+import { useSettings } from '@/store/settings'
 import type { Step } from '@/learning/engine'
 import { setPrefs, useGame } from '@/store/game'
 import { setLearningPrefs, useLearning } from '@/store/learning'
@@ -22,15 +23,37 @@ const MODES: { id: GameMode; label: string; hint: string }[] = [
 ]
 
 /** Where the run's octave changes are, in words. */
-export function describeZones(chart: Chart): string {
+export function describeZones(chart: Chart, auto = useSettings.getState().octaveMode === 'software'): string {
   const z = chart.zones
   if (z.length === 1) return `${settingLabel(z[0].setting)} throughout (lowest key ${noteName(z[0].lowest)}).`
   const where = (t: number) => chart.notes.find((n) => n.start >= t - 1)?.label.toLowerCase() ?? 'later'
   const changes = z.slice(1).map((x) => `${settingLabel(x.setting).toLowerCase()} at ${where(x.firstOnset)}`)
-  return `Starts at ${settingLabel(z[0].setting).toLowerCase()}, then ${changes.join('; ')}. A dashed line and a countdown mark each change; press the octave button during the rest or held note before it.`
+  return auto
+    ? `Starts at ${settingLabel(z[0].setting).toLowerCase()}, then ${changes.join('; ')}. A dashed line marks each change; Keyfall shifts the keys for you.`
+    : `Starts at ${settingLabel(z[0].setting).toLowerCase()}, then ${changes.join('; ')}. A dashed line and a countdown mark each change; press the octave button during the rest or held note before it.`
 }
 
 function OctaveCheck({ chart, deviceSetting }: { chart: Chart; deviceSetting: number | null }) {
+  const auto = useSettings((s) => s.octaveMode === 'software')
+  const { lowestNote, calibrating, profile } = useDevice()
+  if (auto) {
+    const synced = lowestNote !== null && !calibrating
+    return (
+      <div className="mt-4 rounded-lg border border-ink/10 bg-ink/[0.03] px-4 py-3 text-[13px]">
+        <div className="flex items-center gap-2">
+          <span className={`size-2 rounded-full ${synced ? 'bg-success' : 'bg-primary'}`} />
+          <span className="font-medium text-foreground">Octaves: automatic</span>
+        </div>
+        <p className="mt-1 text-muted-foreground">
+          {synced
+            ? `Leave the GX49's octave buttons alone (synced at ${noteName(lowestNote!)}–${noteName(lowestNote! + profile.keyCount - 1)}). Keyfall plays ${settingLabel(chart.zones[0].setting).toLowerCase()} from your keys.`
+            : 'Press the lowest key on your keyboard once to sync it, then play.'}
+          {chart.zones.length > 1 && <> {describeZones(chart, true)}</>}
+          {chart.outOfRange > 0 && <> {chart.outOfRange} note{chart.outOfRange > 1 ? 's' : ''} won't fit on 49 keys here: shown at the edge, not scored.</>}
+        </p>
+      </div>
+    )
+  }
   const first = chart.zones[0]
   const ok = deviceSetting === first.setting
   return (

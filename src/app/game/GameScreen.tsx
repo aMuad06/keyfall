@@ -21,7 +21,10 @@ import { onControl } from '@/midi/controls'
 import type { MidiAction } from '@/store/settings'
 import { continueStep, device, loadLearning, recordOutcome, setActiveStep, useLearning } from '@/store/learning'
 import { RangeVotes } from '@/midi/range'
-import { confirmRange, expectRanges, getAccompaniment, metronome, navigate, piano } from '../runtime'
+import { confirmRange, expectRanges, getAccompaniment, metronome, navigate, piano, shiftKeysTo } from '../runtime'
+import { octaveMode } from '@/midi/octave'
+import { useSettings } from '@/store/settings'
+import { TEST_HOOKS } from '@/lib/test-hooks'
 import { Overlay, PreRunCard, SetupPanel, StepResultOverlay } from './panels'
 
 type Panel = 'setup' | 'running' | 'failed' | 'summary' | 'step-result'
@@ -66,7 +69,7 @@ export function chartFor(song: Song, cfg: RunConfig, hands = cfg.hands): Chart {
     fromBeat: cfg.range.fromBeat,
     toBeat: cfg.range.toBeat,
     hands,
-    octave: cfg.octave.kind === 'fixed' ? { kind: 'fixed', lowest: lowestFor(cfg.octave.setting, d.base) } : { kind: 'zones', prefer: deviceSetting() ?? undefined },
+    octave: cfg.octave.kind === 'fixed' ? { kind: 'fixed', lowest: lowestFor(cfg.octave.setting, d.base) } : { kind: 'zones', prefer: octaveMode() === 'software' ? undefined : (deviceSetting() ?? undefined) },
     base: d.base,
     count: d.count,
   })
@@ -92,8 +95,9 @@ export function GameScreen({ songId }: { songId: string }) {
   const listenQueue = useRef<HandSel[]>([])
   const devSetting = lowestNote === null || calibrating ? null : settingFor(lowestNote, base)
   const oneHand = !!active && active.hands !== 'both'
-  const viewRef = useRef({ labels: prefs.labels, visibleSec: prefs.visibleSec, overlay, devSetting, hideOther: false, cardOpen: true })
-  viewRef.current = { labels: prefs.labels, visibleSec: prefs.visibleSec, overlay, devSetting, hideOther: oneHand && lprefs.hideOther, cardOpen: panel !== 'running' }
+  const autoOctave = useSettings((s) => s.octaveMode === 'software')
+  const viewRef = useRef({ labels: prefs.labels, visibleSec: prefs.visibleSec, overlay, devSetting, autoOctave, hideOther: false, cardOpen: true })
+  viewRef.current = { labels: prefs.labels, visibleSec: prefs.visibleSec, overlay, devSetting, autoOctave, hideOther: oneHand && lprefs.hideOther, cardOpen: panel !== 'running' }
 
   useEffect(() => {
     loadLearning(songId)
@@ -104,6 +108,7 @@ export function GameScreen({ songId }: { songId: string }) {
       sessionRef.current?.dispose()
       sessionRef.current = null
       expectRanges([])
+      shiftKeysTo(null)
     }
   }, [songId])
 
@@ -124,6 +129,7 @@ export function GameScreen({ songId }: { songId: string }) {
   const votesRef = useRef(new RangeVotes())
   const rangeSeenAt = useRef(-Infinity)
   const onPress = useCallback((midi: number, due: ChartNote[]) => {
+    if (octaveMode() === 'software') return // the keys are wherever Keyfall put them
     const lowest = votesRef.current.push(midi, due)
     if (lowest === null) return
     const d = useDevice.getState()
@@ -299,8 +305,10 @@ export function GameScreen({ songId }: { songId: string }) {
         stage = stageLayout(size.w, size.h, zone.lowest, count)
         stageKey = key
       }
-      // Tell the range tracker which ranges to accept without asking for the lowest key again.
-      if (s === sessionRef.current && s.phase !== 'finished') {
+      // Software octave mode: the keys follow the zone. (Held keys keep the offset they began with.)
+      if (useSettings.getState().octaveMode === 'software') shiftKeysTo(zone.lowest)
+      // Manual mode: tell the range tracker which ranges to accept without asking for the lowest key again.
+      else if (s === sessionRef.current && s.phase !== 'finished') {
         const next = s.chart.zones.find((z) => z.start > now && z.start - now < 8000)
         const want = [zone.lowest, ...(next ? [next.lowest] : [])]
         const k = want.join(',')
@@ -315,6 +323,7 @@ export function GameScreen({ songId }: { songId: string }) {
         pxPerMs: stage.strikeY / (v.visibleSec * 1000),
         labels: v.labels,
         deviceSetting: v.devSetting,
+        autoOctave: v.autoOctave,
         hideOther: v.hideOther,
         cardOpen: v.cardOpen,
         rangeSeenAt: rangeSeenAt.current,
@@ -426,7 +435,7 @@ export function GameScreen({ songId }: { songId: string }) {
 
   // Dev handle for acceptance tests over the DevTools protocol.
   useEffect(() => {
-    if (!import.meta.env.DEV) return
+    if (!TEST_HOOKS) return
     const w = window as unknown as { __keyfall?: Record<string, unknown> }
     w.__keyfall = {
       ...(w.__keyfall ?? {}),
@@ -434,6 +443,26 @@ export function GameScreen({ songId }: { songId: string }) {
         start: (mode?: GameMode) => startRun(mode),
         replay: (o?: ReplayOptions) => (sessionRef.current ? replay(sessionRef.current, o) : Promise.resolve()),
         phase: () => sessionRef.current?.phase,
+        /** What a perfect player would play now, for scripts/replay.ts (raw keys = midi − shift). */
+        chartData: () => {
+          const s = sessionRef.current ?? previewRef.current
+          if (!s) return null
+          const d = useDevice.getState()
+          const soft = octaveMode() === 'software' && d.lowestNote !== null
+          return {
+            mode: s.mode,
+            phase: s.phase,
+            countIn: s.o.countIn,
+            octaveMode: octaveMode(),
+            keyboardLowest: d.lowestNote,
+            zones: s.chart.zones.map((z) => ({ start: z.start, lowest: z.lowest, setting: z.setting })),
+            notes: s.chart.notes
+              .filter((n) => n.judged)
+              .map((n) => ({ midi: n.midi, start: n.start, end: n.end, chord: n.chord, hand: n.hand, shift: soft ? zoneAt(s.chart, n.start).lowest - d.lowestNote! : 0 })),
+          }
+        },
+        counts: () => sessionRef.current?.judge.counts,
+        summary: () => summary,
         panel: () => panelRef.current,
         next: () => goNext(),
         zones: () => (sessionRef.current ?? previewRef.current)?.chart.zones,
@@ -456,7 +485,7 @@ export function GameScreen({ songId }: { songId: string }) {
         },
       },
     }
-  }, [startRun, goNext])
+  }, [startRun, goNext, summary])
 
   const s = sessionRef.current
   const counts = s?.judge.counts

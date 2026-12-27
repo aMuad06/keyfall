@@ -1,4 +1,4 @@
-import { beatToSeconds, bpmAt } from '@/songs/load'
+import { beatToSeconds, bpmAt } from '@/songs/tempo'
 import type { Hand, Song } from '@/songs/types'
 import { GRADING } from '@/grading/grading.config'
 import { judging } from '@/grading/judging'

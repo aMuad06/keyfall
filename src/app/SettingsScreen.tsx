@@ -231,10 +231,36 @@ function Device() {
     <>
       <Section icon={<Cable className="size-4" />} title="Keyboard">
         <PortPicker />
+        <OctaveModeRow />
         {connected ? <Calibration /> : <p className="text-[15px] text-muted-foreground">No keyboard connected. Plug in the GX49 over USB.</p>}
       </Section>
       <TimingCard />
     </>
+  )
+}
+
+function OctaveModeRow() {
+  const m = useSettings((s) => s.octaveMode)
+  return (
+    <Row
+      label="Octave changes"
+      hint={
+        m === 'software'
+          ? 'Automatic: keep the GX49 where you synced it. Keyfall shifts your keys to the octave each part needs.'
+          : "Manual: press the GX49's octave buttons when the game asks. Keyfall reads where the keys are from your notes."
+      }
+      htmlFor="octmode"
+    >
+      <Choice
+        id="octmode"
+        value={m}
+        onChange={(octaveMode) => updateSettings({ octaveMode })}
+        options={[
+          ['software', 'Automatic (software)'],
+          ['manual', 'Octave buttons'],
+        ]}
+      />
+    </Row>
   )
 }
 

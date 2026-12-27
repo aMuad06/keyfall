@@ -1,7 +1,7 @@
 import type { Hand, Note, Song } from '@/songs/types'
 import { measureLabel } from '@/game/chart'
 import { noteName } from '@/game/keyboard-layout'
-import { beatToSeconds, bpmAt } from '@/songs/load'
+import { beatToSeconds, bpmAt } from '@/songs/tempo'
 import { settingLabel } from '@/songs/zones'
 import { notesIn, type Device, type LearningPlan, type Part } from './parts'
 

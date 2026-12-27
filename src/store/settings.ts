@@ -3,6 +3,7 @@ import { loadSetting, saveSetting } from './persist'
 import { refreshPalette } from '@/theme/palette'
 import { setJudging, type JudgingSettings } from '@/grading/judging'
 import { setPedalInverted } from '@/midi/messages'
+import { setOctaveMode, type OctaveMode } from '@/midi/octave'
 
 export type ThemeId = 'night' | 'sakura' | 'emerald' | 'iris' | 'dragonfruit'
 export const THEMES: { id: ThemeId; name: string; note: string; swatch: string[] }[] = [
@@ -28,6 +29,8 @@ export type Settings = {
   pedalInverted: boolean
   pitchBend: boolean
   midiLearn: Partial<Record<MidiAction, MidiBinding>>
+  /** software: Keyfall shifts octaves for you (default); manual: press the GX49's octave buttons. */
+  octaveMode: OctaveMode
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -41,6 +44,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pedalInverted: false,
   pitchBend: false,
   midiLearn: {},
+  octaveMode: 'software',
 }
 
 export const useSettings = create<Settings & { loaded: boolean }>(() => ({ ...DEFAULT_SETTINGS, loaded: false }))
@@ -74,6 +78,7 @@ function apply(s: Settings, changed: Partial<Settings> = s) {
   if ('theme' in changed || 'handColors' in changed || 'reduceMotion' in changed) applyAppearance(s)
   if ('judging' in changed) setJudging(s.judging)
   if ('pedalInverted' in changed) setPedalInverted(s.pedalInverted)
+  if ('octaveMode' in changed) setOctaveMode(s.octaveMode)
   if ('pianoDb' in changed) effects.pianoDb?.(s.pianoDb)
   if ('pitchBend' in changed) effects.pitchBend?.(s.pitchBend)
 }

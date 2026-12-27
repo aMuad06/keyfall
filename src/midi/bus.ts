@@ -1,8 +1,11 @@
 import { CC_SUSTAIN, isPedalDown, parseMidi, type MidiEvent } from './messages'
 import { liveInput } from '@/game/live-input'
+import { shiftOff, shiftOn } from './octave'
 
-export type InputSource = 'midi' | 'virtual'
-export type BusEvent = MidiEvent & { source: InputSource }
+/** midi: a real port (or the IAC bus); virtual: dev keys and the on-screen keyboard; replay: in-app replays, already at song pitch. */
+export type InputSource = 'midi' | 'virtual' | 'replay'
+/** `raw` is the key's own note number before the software octave offset (notes only). */
+export type BusEvent = MidiEvent & { source: InputSource; raw?: number }
 type Listener = (e: BusEvent) => void
 
 /**
@@ -29,6 +32,10 @@ class InputBus {
     const parsed = parseMidi(data, time)
     if (!parsed) return
     const e = { ...parsed, source } as BusEvent
+    if ((e.type === 'noteon' || e.type === 'noteoff') && source !== 'replay') {
+      e.raw = e.note
+      e.note = e.type === 'noteon' ? shiftOn(e.note) : shiftOff(e.note)
+    }
     this.audio?.(e)
     updateLive(e)
     for (const l of this.listeners) l(e)

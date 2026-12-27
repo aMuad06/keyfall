@@ -4,6 +4,7 @@ declare global {
   interface Window {
     keyfall?: {
       platform: string
+      testMode?: boolean
       versions: { electron: string; chrome: string }
       store: {
         get: (key: string) => Promise<unknown>
