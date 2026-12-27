@@ -35,7 +35,7 @@ type DeviceState = {
   /** Manual correction for output devices that misreport their latency (ms). */
   audioOffsetMs: number
 
-  route: 'connect' | 'latency'
+  route: 'connect' | 'latency' | 'score-check'
   overlay: boolean
 }
 

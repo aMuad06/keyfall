@@ -176,7 +176,7 @@ export function setAudioOffset(ms: number, persist = false) {
   if (persist) persistLatency()
 }
 
-export function navigate(route: 'connect' | 'latency') {
+export function navigate(route: 'connect' | 'latency' | 'score-check') {
   useDevice.setState({ route })
 }
 

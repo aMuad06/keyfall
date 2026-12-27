@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Settings } from 'lucide-react'
+import { FileMusic, Settings } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
 import { Toaster } from '@/components/ui/sonner'
@@ -9,7 +9,8 @@ import { displayRange, useDevice } from '@/store/device'
 import { DebugOverlay } from '@/components/DebugOverlay'
 import { ConnectScreen } from './ConnectScreen'
 import { LatencyScreen } from './LatencyScreen'
-import { toggleOverlay } from './runtime'
+import { ScoreCheck } from './score-check/ScoreCheck'
+import { navigate, toggleOverlay } from './runtime'
 
 const DEV = import.meta.env.DEV
 
@@ -35,15 +36,21 @@ export function App() {
   return (
     <div className="flex h-full flex-col">
       <StatusBar />
-      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto p-8">
-        {route === 'connect' ? <ConnectScreen /> : <LatencyScreen />}
-      </main>
-      {DEV && (
+      {route === 'score-check' ? (
+        <ScoreCheck songId="mia-sebastian" />
+      ) : (
+        <main className="flex min-h-0 flex-1 flex-col overflow-y-auto p-8">
+          {route === 'connect' ? <ConnectScreen /> : <LatencyScreen />}
+        </main>
+      )}
+      {DEV && route !== 'score-check' && (
         <p className="px-4 pb-1.5 text-[13px] text-muted-foreground">
           Dev keyboard: click keys, or A W S E D F T G Y H U J K · Z/X octave · Shift = pedal
         </p>
       )}
-      <KeyboardMirror lowest={lowest} count={count} interactive={DEV} className="h-44 w-full shrink-0" />
+      {route !== 'score-check' && (
+        <KeyboardMirror lowest={lowest} count={count} interactive={DEV} className="h-44 w-full shrink-0" />
+      )}
       {overlay && <DebugOverlay />}
       <Toaster position="top-center" />
     </div>
@@ -63,6 +70,11 @@ function StatusBar() {
         <span className={pedal ? 'text-primary' : 'text-muted-foreground/60'} title="Sustain pedal">
           Pedal
         </span>
+        {DEV && (
+          <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => navigate('score-check')}>
+            <FileMusic /> Score Check
+          </Button>
+        )}
         <span className="flex items-center gap-2 text-muted-foreground" role="status">
           <span className={`size-2 rounded-full ${dot}`} aria-hidden />
           {label}

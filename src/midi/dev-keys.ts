@@ -12,7 +12,7 @@ export function installDevKeys(getBase: () => number): () => void {
   const down = new Map<string, number>()
   const onDown = (e: KeyboardEvent) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
-    if ((e.target as HTMLElement)?.closest('input, textarea, [contenteditable]')) return
+    if ((e.target as HTMLElement)?.closest?.('input, textarea, [contenteditable]')) return
     if (e.key === 'Shift') return virtualMidi.pedal(true)
     const k = e.key.toLowerCase()
     if (k === 'z') octave--

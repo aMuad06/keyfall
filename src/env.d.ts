@@ -9,6 +9,9 @@ declare global {
         get: (key: string) => Promise<unknown>
         set: (key: string, value: unknown) => Promise<void>
       }
+      songs: {
+        write: (id: string, name: 'review.json' | 'song.json', content: string) => Promise<string>
+      }
     }
   }
 }

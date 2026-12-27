@@ -7,4 +7,8 @@ contextBridge.exposeInMainWorld('keyfall', {
     get: (key: string) => ipcRenderer.invoke('store:get', key),
     set: (key: string, value: unknown) => ipcRenderer.invoke('store:set', key, value),
   },
+  songs: {
+    write: (id: string, name: 'review.json' | 'song.json', content: string) =>
+      ipcRenderer.invoke('songs:write', id, name, content) as Promise<string>,
+  },
 })

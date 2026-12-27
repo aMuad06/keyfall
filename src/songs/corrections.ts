@@ -1,0 +1,163 @@
+import type { Hand, Note, Song } from './types'
+
+/**
+ * Reproducible fixes on top of a parsed score (OMR mistakes, metadata). Kept as data in
+ * corrections.json next to the source, never hand-edited into generated files.
+ *
+ * Positions: `measure` is the parsed measure index (1-based, as shown in Score Check) and
+ * `beat` is the musician's count within it: 1 = downbeat, 2.5 = the "and" of beat 2,
+ * in quarter notes. `midi` identifies the note at that position.
+ */
+export type Pos = { measure: number; beat: number }
+export type NoteRef = Pos & { midi: number; hand?: Hand }
+
+export type CorrectionOp =
+  | ({ op: 'remove'; reason?: string } & NoteRef)
+  | ({ op: 'add'; midi: number; duration: number; hand: Hand; finger?: Note['finger']; reason?: string } & Pos)
+  | ({
+      op: 'change'
+      set: { midi?: number; beat?: number; duration?: number; hand?: Hand; finger?: Note['finger'] }
+      reason?: string
+    } & NoteRef)
+  /** Transpose every note starting in [from, to] (inclusive), e.g. a missed or misread 8va. */
+  | { op: 'shift'; from: Pos; to: Pos; semitones: number; hand?: Hand; reason?: string }
+  | ({ op: 'tempo'; bpm: number; reason?: string } & Pos)
+  /** A note for the reviewer; changes nothing. Shown on the measure in Score Check. */
+  | { op: 'flag'; measure: number; note: string }
+
+export type Corrections = {
+  version: 1
+  /** Applied while parsing, before note-level ops. */
+  parse?: { ignoreOctaveShifts?: { measure: number; staff: number; reason?: string }[] }
+  meta?: Partial<Pick<Song, 'title' | 'composer' | 'arranger' | 'keySignature' | 'sections'>>
+  /** Printed measure numbers for runs of parsed measures (e.g. a cadenza split across systems). */
+  measureNumbers?: { from: number; to: number; number: number }[]
+  ops: CorrectionOp[]
+}
+
+export type AppliedOp = { op: CorrectionOp; ok: boolean; message?: string }
+
+const EPS = 1e-3
+
+export function applyCorrections(input: Song, c: Corrections): { song: Song; results: AppliedOp[] } {
+  const song: Song = structuredClone(input)
+  const results: AppliedOp[] = []
+  let added = 0
+
+  if (c.meta) Object.assign(song, c.meta)
+
+  // Printed numbers: segments within one printed measure are numbered 0, 1, 2...
+  for (const r of c.measureNumbers ?? []) {
+    for (let i = r.from; i <= r.to; i++) {
+      const m = song.measures[i - 1]
+      if (m) Object.assign(m, { number: r.number, segment: i - r.from })
+    }
+  }
+  // Measures after a renumbered run continue from it.
+  for (let i = 1; i < song.measures.length; i++) {
+    const prev = song.measures[i - 1]
+    const cur = song.measures[i]
+    const explicit = (c.measureNumbers ?? []).some((r) => cur.index >= r.from && cur.index <= r.to)
+    if (!explicit) Object.assign(cur, { number: prev.number + 1, segment: 0 })
+  }
+
+  const absBeat = (p: Pos): number | null => {
+    const m = song.measures[p.measure - 1]
+    return m ? m.startBeat + (p.beat - 1) : null
+  }
+  const findNote = (r: NoteRef) => {
+    const t = absBeat(r)
+    if (t === null) return { error: `measure ${r.measure} does not exist` }
+    const matches = song.notes.filter(
+      (n) => Math.abs(n.startBeat - t) < EPS && n.midi === r.midi && (!r.hand || n.hand === r.hand),
+    )
+    if (matches.length === 0) return { error: `no note ${r.midi} at measure ${r.measure} beat ${r.beat}` }
+    if (matches.length > 1) return { error: `${matches.length} notes ${r.midi} at measure ${r.measure} beat ${r.beat}; add hand` }
+    return { note: matches[0] }
+  }
+  const measureOf = (beat: number) => {
+    const m = song.measures.findLast((m) => m.startBeat <= beat + EPS)
+    return m ? m.index : 1
+  }
+
+  for (const op of c.ops) {
+    switch (op.op) {
+      case 'remove': {
+        const f = findNote(op)
+        if (f.note) song.notes = song.notes.filter((n) => n !== f.note)
+        results.push({ op, ok: !!f.note, message: f.error })
+        break
+      }
+      case 'add': {
+        const t = absBeat(op)
+        if (t === null) {
+          results.push({ op, ok: false, message: `measure ${op.measure} does not exist` })
+          break
+        }
+        const n: Note = {
+          id: `c${++added}`,
+          midi: op.midi,
+          startBeat: t,
+          durationBeats: op.duration,
+          hand: op.hand,
+          voice: 1,
+          measure: op.measure,
+          staff: op.hand === 'R' ? 1 : 2,
+        }
+        if (op.finger) n.finger = op.finger
+        song.notes.push(n)
+        results.push({ op, ok: true })
+        break
+      }
+      case 'change': {
+        const f = findNote(op)
+        if (f.note) {
+          const { set } = op
+          if (set.midi !== undefined) f.note.midi = set.midi
+          if (set.duration !== undefined) f.note.durationBeats = set.duration
+          if (set.hand) f.note.hand = set.hand
+          if (set.finger) f.note.finger = set.finger
+          if (set.beat !== undefined) {
+            f.note.startBeat = absBeat({ measure: op.measure, beat: set.beat })!
+            f.note.measure = measureOf(f.note.startBeat)
+          }
+        }
+        results.push({ op, ok: !!f.note, message: f.error })
+        break
+      }
+      case 'shift': {
+        const a = absBeat(op.from)
+        const b = absBeat(op.to)
+        if (a === null || b === null) {
+          results.push({ op, ok: false, message: 'shift range is outside the score' })
+          break
+        }
+        const hit = song.notes.filter(
+          (n) => n.startBeat >= a - EPS && n.startBeat <= b + EPS && (!op.hand || n.hand === op.hand),
+        )
+        for (const n of hit) n.midi += op.semitones
+        results.push({ op, ok: hit.length > 0, message: hit.length ? `${hit.length} notes` : 'no notes in range' })
+        break
+      }
+      case 'tempo': {
+        const t = absBeat(op)
+        if (t === null) {
+          results.push({ op, ok: false, message: `measure ${op.measure} does not exist` })
+          break
+        }
+        song.tempoMap = song.tempoMap.filter((e) => Math.abs(e.beat - t) > EPS)
+        song.tempoMap.push({ beat: t, bpm: op.bpm })
+        song.tempoMap.sort((x, y) => x.beat - y.beat)
+        song.warnings = song.warnings.filter((w) => !w.startsWith('No tempo marking'))
+        results.push({ op, ok: true })
+        break
+      }
+      case 'flag':
+        results.push({ op, ok: true })
+        break
+    }
+  }
+
+  song.notes.sort((x, y) => x.startBeat - y.startBeat || x.midi - y.midi)
+  return { song, results }
+}

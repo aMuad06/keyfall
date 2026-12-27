@@ -79,6 +79,22 @@ export class Piano {
     return now
   }
 
+  /**
+   * Scheduled playback (Listen mode, Score Check): plays at an exact audio-context time,
+   * independent of the player's keys and pedal.
+   */
+  playAt(note: number, velocity: number, when: number, duration: number): void {
+    const sampler = this.samplerFor(velocity)
+    if (!this.loaded || !sampler) return
+    const v = Math.max(1, Math.min(127, velocity)) / 127
+    sampler.triggerAttackRelease(hz(note), duration, when, 1 - VELTRACK + VELTRACK * v * v)
+  }
+
+  /** Stop every scheduled and sounding voice (used to cancel playback). */
+  stopAll(): void {
+    for (const { sampler } of this.layers) sampler.releaseAll(Tone.immediate())
+  }
+
   noteOff(note: number): void {
     if (this.sustain.keyUp(note)) this.release(note)
   }

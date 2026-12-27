@@ -4,3 +4,6 @@ dist/
 release/
 .DS_Store
 *.log
+
+# Audiveris working files (regenerate with scripts/omr.sh)
+assets/songs/*/omr/

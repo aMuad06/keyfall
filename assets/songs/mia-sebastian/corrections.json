@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "parse": {
+    "ignoreOctaveShifts": [
+      {
+        "measure": 1,
+        "staff": 1,
+        "reason": "OMR read the tempo mark as an 8va bracket"
+      },
+      {
+        "measure": 33,
+        "staff": 2,
+        "reason": "No 8vb in the score"
+      }
+    ]
+  },
+  "meta": {
+    "title": "Mia & Sebastian's Theme",
+    "composer": "Justin Hurwitz",
+    "arranger": "Joachim Valente (pianounchained.com)"
+  },
+  "measureNumbers": [
+    {
+      "from": 36,
+      "to": 41,
+      "number": 36
+    },
+    {
+      "from": 42,
+      "to": 44,
+      "number": 37
+    },
+    {
+      "from": 45,
+      "to": 46,
+      "number": 38
+    }
+  ],
+  "ops": [
+    {
+      "op": "tempo",
+      "measure": 1,
+      "beat": 1,
+      "bpm": 80,
+      "reason": "♩ = 80 (OMR has no text recognition installed)"
+    },
+    {
+      "op": "change",
+      "measure": 33,
+      "beat": 2,
+      "midi": 54,
+      "hand": "L",
+      "set": {
+        "midi": 53
+      },
+      "reason": "Key changed to C; OMR kept F♯ on the bass staff. Chord is F3 A3 B3 D4."
+    },
+    {
+      "op": "change",
+      "measure": 34,
+      "beat": 2,
+      "midi": 57,
+      "hand": "L",
+      "set": {
+        "midi": 58
+      },
+      "reason": "Three sharps on the chord (G♯ A♯ C♯); OMR missed the A♯."
+    },
+    {
+      "op": "add",
+      "measure": 35,
+      "beat": 2,
+      "midi": 57,
+      "duration": 2,
+      "hand": "L",
+      "reason": "Chord is D♯3 F𝄪3 G𝄪3 B♯3 (sounds D♯3 G3 A3 C4); OMR read G𝄪 as G, duplicating G3."
+    },
+    {
+      "op": "flag",
+      "measure": 36,
+      "note": "Cadenza (unmetered). OMR dropped most of the fast run here; notes are incomplete. Needs transcription before this chart is final."
+    },
+    {
+      "op": "flag",
+      "measure": 37,
+      "note": "Cadenza (unmetered). OMR dropped most of the fast run here; notes are incomplete. Needs transcription before this chart is final."
+    },
+    {
+      "op": "flag",
+      "measure": 38,
+      "note": "Cadenza (unmetered). OMR dropped most of the fast run here; notes are incomplete. Needs transcription before this chart is final."
+    },
+    {
+      "op": "flag",
+      "measure": 39,
+      "note": "Cadenza (unmetered). OMR dropped most of the fast run here; notes are incomplete. Needs transcription before this chart is final."
+    },
+    {
+      "op": "flag",
+      "measure": 40,
+      "note": "Cadenza (unmetered). OMR dropped most of the fast run here; notes are incomplete. Needs transcription before this chart is final."
+    },
+    {
+      "op": "flag",
+      "measure": 41,
+      "note": "Cadenza (unmetered). OMR dropped most of the fast run here; notes are incomplete. Needs transcription before this chart is final."
+    },
+    {
+      "op": "flag",
+      "measure": 42,
+      "note": "Cadenza (unmetered). OMR dropped most of the fast run here; notes are incomplete. Needs transcription before this chart is final."
+    },
+    {
+      "op": "flag",
+      "measure": 43,
+      "note": "Cadenza (unmetered). OMR dropped most of the fast run here; notes are incomplete. Needs transcription before this chart is final."
+    },
+    {
+      "op": "flag",
+      "measure": 44,
+      "note": "Cadenza (unmetered). OMR dropped most of the fast run here; notes are incomplete. Needs transcription before this chart is final."
+    },
+    {
+      "op": "flag",
+      "measure": 45,
+      "note": "Cadenza (unmetered). OMR dropped most of the fast run here; notes are incomplete. Needs transcription before this chart is final."
+    },
+    {
+      "op": "flag",
+      "measure": 46,
+      "note": "Cadenza (unmetered). OMR dropped most of the fast run here; notes are incomplete. Needs transcription before this chart is final."
+    },
+    {
+      "op": "flag",
+      "measure": 36,
+      "note": "Real 8va bracket at the end of this run (top line). Not yet applied: notes missing."
+    },
+    {
+      "op": "flag",
+      "measure": 42,
+      "note": "Real 8va bracket over the end of this run and the next system. Not yet applied: notes missing."
+    }
+  ]
+}
