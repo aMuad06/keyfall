@@ -1,0 +1,95 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Keyfall design tokens. See docs/DESIGN.md. Dark is the only theme. */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces: deep night blue, stepped by elevation */
+  --background: #0b0d1a;
+  --card: #12152a;
+  --popover: #161a33;
+  --muted: #1b1f3a;
+  --border: rgb(255 255 255 / 0.08);
+  --input: rgb(255 255 255 / 0.12);
+
+  /* Text */
+  --foreground: #eceef7;
+  --card-foreground: #eceef7;
+  --popover-foreground: #eceef7;
+  --muted-foreground: #a1a7c4; /* 8.1:1 on background */
+
+  /* Accents: warm amber (action), muted purple (quiet emphasis) */
+  --primary: #f2b544;
+  --primary-foreground: #1b1404;
+  --secondary: #262041;
+  --secondary-foreground: #d8d0f3;
+  --accent: #262041;
+  --accent-foreground: #eceef7;
+  --destructive: #e5484d;
+  --ring: #f2b544;
+
+  /* Game palette (colorblind-safe pair, Okabe-Ito) */
+  --hand-right: #56b4e9;
+  --hand-left: #e69f00;
+  --note-wrong: #c8424c;
+  --note-folded: #8f86b3;
+  --hit-line: #f2b544;
+  --key-white: #e9e7e1;
+  --key-white-pressed: #cfccc3;
+  --key-black: #1a1b22;
+  --key-black-pressed: #2c2e3a;
+
+  --radius: 0.625rem;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-hand-right: var(--hand-right);
+  --color-hand-left: var(--hand-left);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html, body, #root { height: 100%; }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: 16px; /* readable at ~60 cm; nothing smaller than 13px anywhere */
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .tabular { font-variant-numeric: tabular-nums; }
+  .drag-region { -webkit-app-region: drag; }
+  .no-drag { -webkit-app-region: no-drag; }
+  button { cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
