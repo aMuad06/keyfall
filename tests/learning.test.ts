@@ -249,6 +249,7 @@ describe('linking parts', () => {
     p = run(p, nextStep(song, plan, p, T0)!, graded(90, 100)).progress
     s = nextStep(song, plan, p, T0)!
     expect(s.kind).toBe('cumulative')
+    expect(s.title).toBe('Part 1 · Cumulative run')
     p = run(p, s, graded(95, s.tempoPct)).progress // 70 -> 80
     s = nextStep(song, plan, p, T0)!
     expect(s.kind).toBe('cumulative')
@@ -269,6 +270,11 @@ describe('linking parts', () => {
     expect(s.partId).toBe(plan.parts[1].id)
     expect(s.kind).toBe('both-time')
     expect(s.instruction).toMatch(/repeats Part 1/)
+    expect(s.tempoPct).toBe(80)
+    // The ladder moves on from the 80% actually played.
+    const r = run(p, s, graded(95, 80))
+    expect(r.result.headline).toBe('Passed: moving to 90%')
+    expect(stageStep(plan, r.progress, plan.parts[1], 7).tempoPct).toBe(90)
   })
 
   it('backward chaining starts from the last part and links into the following part', () => {

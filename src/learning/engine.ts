@@ -202,8 +202,10 @@ export function stageStep(plan: LearningPlan, prog: SongProgress, part: Part, n:
     }
     case 7: {
       const src = repeatSource(plan, part)
-      const t = pp.ladderTempoPct.both
-      const rep = src && prog.parts[src.id]?.passed[7] ? ` This repeats ${short(src)}, so it starts here as review.` : ''
+      const asReview = !!src && !!prog.parts[src.id]?.passed[7]
+      // A repeat of a learned part skips the early stages and starts the ladder at 80%.
+      const t = asReview && !pp.passed[7] ? Math.max(pp.ladderTempoPct.both, C.stages.repeatStartTempo) : pp.ladderTempoPct.both
+      const rep = asReview ? ` This repeats ${short(src)}, so it starts here as review.` : ''
       return { ...base, tempoPct: t, instruction: `Both hands in time at ${t}%. Closeness ${C.stages.together.closeness}+ at ${C.stages.together.tempo}% passes.${rep}` }
     }
     case 8: {
@@ -264,7 +266,11 @@ export function cumulativeStep(song: Song, plan: LearningPlan, prog: SongProgres
     tempoPct: t,
     range: rangeOf(song, ps[0].fromBeat, ps.at(-1)!.toBeat),
     octave: { kind: 'zones' },
-    title: whole ? 'Whole song · Cumulative run' : `${short(ps[0])}–${short(ps.at(-1)!).replace('Part ', '')} · Cumulative run`,
+    title: whole
+      ? 'Whole song · Cumulative run'
+      : ps.length === 1
+        ? `${short(ps[0])} · Cumulative run`
+        : `${short(ps[0])}–${short(ps.at(-1)!).replace('Part ', '')} · Cumulative run`,
     instruction: `Both hands, ${short(ps[0])} through ${short(ps.at(-1)!)}, at ${t}%. Closeness ${C.passCloseness}+ at ${C.cumulativeGateTempo}% moves the plan on; 100% is the goal.`,
     accompaniment: false,
     autoRepeat: false,
@@ -535,7 +541,8 @@ export function applyRun(_song: Song, plan: LearningPlan, progress: SongProgress
       const n = step.stage!
       const key = String(n)
       pp!.bestCloseness[key] = Math.max(pp!.bestCloseness[key] ?? 0, graded.closeness)
-      const lad = ladderStep({ tempo: pp!.ladderTempoPct[hk], lowStreak: pp!.lowStreak[hk] }, graded)
+      // The ladder moves from the tempo actually played (a repeat part starts above its stored rung).
+      const lad = ladderStep({ tempo: step.tempoPct, lowStreak: pp!.lowStreak[hk] }, graded)
       pp!.ladderTempoPct[hk] = lad.tempo
       pp!.lowStreak[hk] = lad.lowStreak
       const gate = n === 7 ? C.stages.together : C.stages.oneHand

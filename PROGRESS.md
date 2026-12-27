@@ -15,11 +15,30 @@
 - **Tools:** `scripts/iac-replay.mjs` (IAC bus or virtual port) and `scripts/propose-parts.mjs`.
 - **Checks:** typecheck clean; 120 unit tests pass, including every §9 acceptance check. In the app, Part 1's Listen and Right hand notes passed; the first Right hand in time run was mixed with live keyboard input, so it isn't a valid result.
 
+## In-app verification (dev replay, no live input)
+
+- **Part 1, start to finish:** every stage passed in order:
+  - Listen;
+  - Right hand notes; Right hand in time 50 → 80%;
+  - Left hand notes; Left hand in time 50 → 80%;
+  - Together notes; Together in time 50 → 100%;
+  - Memory 80 → 100%;
+  - cumulative run 70 → 90%;
+  - then on to Part 2.
+- **Part 2 (a repeat of Part 1):** starts at Together in time at 80%. Repeated bad runs gave "Try again at 80%". The Spot Drill offer appeared after 3 of the last 4 runs went wrong in m. 5.
+- **Spot Drill:** Wait (clean), then 3 clean loops at 60%, then one measure either side at 80%: "Spot fixed. Back to the full part." The next step is Part 2 Together in time at 80% again.
+- **Cadenza zones:** Part 11 uses octave +2 with 2 notes outside, shown at the edge and not scored; the left hand alone uses octave −1.
+- **Bugs fixed:**
+  - a repeated part started at the 50% ladder instead of 80%;
+  - the tempo ladder now moves from the step's own tempo;
+  - a single-part cumulative run was titled "Part 1–1".
+- Test progress and attempts were reset afterwards.
+
 ## Next
 
 1. The user walks through Part 1 on the GX49, from Listen to Together in time; fix what they report.
-2. Get past Right hand in time in the app with a clean run. Then do Left hand, Together, a Spot Drill, a pair link and a cumulative run, and a 15-minute session. Use `iac-replay.mjs --virtual` or the dev replay, and reset `userData/learning` and `attempts` afterwards.
-3. Check octave zones in play on the cadenza: the countdown, re-syncing mid-run, and the edge chips.
+2. Still unchecked in the app: a pair link (needs two non-repeat parts learned), a 15-minute session, and mid-run octave re-sync on real hardware.
+3. Small UI issue: on the game screen the octave-mismatch toast sits behind the pre-run card.
 4. The user confirms the flagged cadenza readings (mm. 36 and 46) and approves the chart in Score Check.
 5. Open questions for the user:
    - stage order after Together in time (currently Memory → pair link → cumulative);
