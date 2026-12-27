@@ -23,7 +23,7 @@ try {
   if (corr) {
     const out = applyCorrections(song, corr)
     song = out.song
-    for (const r of out.results.filter((r) => !r.ok)) console.log('CORRECTION FAILED:', JSON.stringify(r.op), r.message)
+    for (const r of out.results.filter((x) => !x.ok)) console.log('CORRECTION FAILED:', JSON.stringify(r.op), r.message)
   }
   const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
   const nm = (m) => `${NAMES[m % 12]}${Math.floor(m / 12) - 1}`

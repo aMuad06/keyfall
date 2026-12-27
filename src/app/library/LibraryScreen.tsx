@@ -7,6 +7,7 @@ import { deleteSong, displayTitle, importSong, isPlayable, openScoreCheck, refre
 import { setActiveStep } from '@/store/learning'
 import { navigate } from '../runtime'
 import { Logo } from '@/components/Logo'
+import { importError } from '@/lib/errors'
 
 const KIND: Record<SongKind, { label: string; icon: typeof FileText }> = {
   pdf: { label: 'PDF', icon: FileText },
@@ -31,7 +32,8 @@ export function LibraryScreen() {
       openScoreCheck(meta.id)
       navigate('score-check')
     } catch (e) {
-      toast.error(`Import failed: ${String((e as Error).message ?? e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')}`, { duration: 12000 })
+      const err = importError(e)
+      toast.error(err.title, { description: err.next, duration: 20000 })
     }
   }
 

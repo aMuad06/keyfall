@@ -8,7 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Slider } from '@/components/ui/slider'
 import { noteName } from '@/game/keyboard-layout'
 import { useDevice } from '@/store/device'
-import { navigate, recalibrate, selectPort, setAudioOffset, setBufferMode, setMasterVolume, toggleOverlay } from './runtime'
+import { ERRORS } from '@/lib/errors'
+import { navigate, recalibrate, reloadPiano, selectPort, setAudioOffset, setBufferMode, setMasterVolume, toggleOverlay } from './runtime'
 
 const AUTO = '__auto__'
 
@@ -64,14 +65,22 @@ function DeviceCard() {
         </CardTitle>
         <CardDescription className="text-[15px] leading-relaxed">
           {s.midiStatus === 'initializing' && 'Looking for MIDI devices…'}
-          {s.midiStatus === 'searching' && `Plug in the ${s.profile.displayName} over USB. Keyfall will find it automatically.`}
+          {s.midiStatus === 'searching' && `${ERRORS.noMidi.title} ${ERRORS.noMidi.next}`}
           {s.midiStatus === 'connected' && 'Connected over USB.'}
-          {s.midiStatus === 'denied' && 'MIDI access was blocked. Restart Keyfall to try again.'}
-          {s.midiStatus === 'unsupported' && 'This build has no Web MIDI support.'}
+          {s.midiStatus === 'denied' && `${ERRORS.midiDenied.title} ${ERRORS.midiDenied.next}`}
+          {s.midiStatus === 'unsupported' && `${ERRORS.midiUnsupported.title} ${ERRORS.midiUnsupported.next}`}
         </CardDescription>
       </CardHeader>
 
       <CardContent className="flex flex-col gap-6">
+        {s.busyPort && (
+          <p role="alert" className="flex gap-2 text-[15px] text-destructive">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            <span>
+              {ERRORS.portBusy(s.busyPort).title} {ERRORS.portBusy(s.busyPort).next}
+            </span>
+          </p>
+        )}
         <PortPicker />
         {connected ? <Calibration /> : s.midiStatus === 'searching' && <Troubleshooting />}
       </CardContent>
@@ -215,7 +224,15 @@ function SoundCard() {
             <Progress value={audioProgress * 100} aria-label="Piano samples loading" />
           </>
         )}
-        {audioStatus === 'error' && <p className="text-[15px] text-destructive">The piano samples failed to load.</p>}
+        {audioStatus === 'error' && (
+          <div role="alert" className="flex flex-col gap-2 text-[15px]">
+            <p className="text-destructive">{ERRORS.samples.title}</p>
+            <p className="text-muted-foreground">{ERRORS.samples.next}</p>
+            <Button variant="outline" size="sm" className="self-start" onClick={() => void reloadPiano()}>
+              <RotateCcw /> Try again
+            </Button>
+          </div>
+        )}
         {audioStatus === 'ready' && (
           <>
             <label htmlFor="volume" className="flex justify-between text-[15px]">

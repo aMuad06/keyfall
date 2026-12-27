@@ -25,7 +25,7 @@ describe('parseXml', () => {
     expect(a.text).toBe('tA<raw>')
   })
   it('rejects mismatched tags', () => {
-    expect(() => parseXml('<a><b></a>')).toThrow()
+    expect(() => parseXml('<a><b></a>')).toThrow('XML: unexpected </a>')
   })
 })
 

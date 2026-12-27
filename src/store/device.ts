@@ -6,7 +6,7 @@ import type { BufferMode } from '@/audio/context'
 export type MidiStatus = 'initializing' | 'unsupported' | 'denied' | 'searching' | 'connected'
 export type AudioStatus = 'loading' | 'ready' | 'error'
 
-export type Route = 'setup' | 'connect' | 'latency' | 'score-check' | 'play' | 'report' | 'learn' | 'parts' | 'library' | 'settings'
+export type Route = 'setup' | 'connect' | 'latency' | 'score-check' | 'play' | 'report' | 'learn' | 'parts' | 'library' | 'settings' | 'help'
 
 type DeviceState = {
   midiStatus: MidiStatus
@@ -17,6 +17,8 @@ type DeviceState = {
   manualPortName: string | null
   /** Port currently delivering notes. */
   activePort: PortInfo | null
+  /** A matching port another app holds open (Web MIDI couldn't open it). */
+  busyPort: string | null
   profile: DeviceProfile
 
   lowestNote: number | null
@@ -47,6 +49,7 @@ export const useDevice = create<DeviceState>(() => ({
   autoPortId: null,
   manualPortName: null,
   activePort: null,
+  busyPort: null,
   profile: GX49,
   lowestNote: null,
   calibrating: false,

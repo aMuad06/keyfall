@@ -64,6 +64,12 @@ export class MidiManager {
       if (wanted.has(input.id) && !this.listening.has(input.id)) {
         input.onmidimessage = (e) => this.onMessage(input.id, e)
         this.listening.set(input.id, input)
+        // Opening explicitly surfaces a port another app holds exclusively (rare on macOS,
+        // where CoreMIDI shares ports, but possible with some drivers).
+        input.open().then(
+          () => useDevice.getState().busyPort === input.name && useDevice.setState({ busyPort: null }),
+          () => useDevice.setState({ busyPort: input.name ?? 'The keyboard' }),
+        )
       }
     }
     if (this.notePortId && !wanted.has(this.notePortId)) this.notePortId = null

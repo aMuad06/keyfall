@@ -120,10 +120,10 @@ export function drawKeyboard(
 
     if (hl && tint) {
       // Light spilling down from the hit line
-      const glow = ctx.createLinearGradient(0, top, 0, top + h * 0.55)
-      glow.addColorStop(0, css(mix(tint, WHITE, 0.35), 0.75 * s))
-      glow.addColorStop(1, css(tint, 0))
-      ctx.fillStyle = glow
+      const spill = ctx.createLinearGradient(0, top, 0, top + h * 0.55)
+      spill.addColorStop(0, css(mix(tint, WHITE, 0.35), 0.75 * s))
+      spill.addColorStop(1, css(tint, 0))
+      ctx.fillStyle = spill
       ctx.fillRect(x, top, w, h * 0.55)
     }
 

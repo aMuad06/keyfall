@@ -127,7 +127,7 @@ export function applyCorrections(
     return { note: matches[0] }
   }
   const measureOf = (beat: number) => {
-    const m = song.measures.findLast((m) => m.startBeat <= beat + EPS)
+    const m = song.measures.findLast((x) => x.startBeat <= beat + EPS)
     return m ? m.index : 1
   }
 

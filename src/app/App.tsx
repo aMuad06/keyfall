@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { FileMusic, GraduationCap, Library, Settings } from 'lucide-react'
+import { CircleHelp, FileMusic, GraduationCap, Library, Settings } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
 import { Toaster } from '@/components/ui/sonner'
@@ -10,6 +10,7 @@ import { DebugOverlay } from '@/components/DebugOverlay'
 import { ConnectScreen } from './ConnectScreen'
 import { LatencyScreen } from './LatencyScreen'
 import { ScoreCheck } from './score-check/ScoreCheck'
+import { HelpScreen } from './HelpScreen'
 import { GameScreen } from './game/GameScreen'
 import { ReportScreen } from './report/ReportScreen'
 import { SetupScreen } from './SetupScreen'
@@ -32,7 +33,11 @@ export function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === '`' && !e.metaKey && !e.ctrlKey) toggleOverlay()
+      if (e.metaKey || e.ctrlKey) return
+      if (e.target instanceof Element && e.target.closest('input, textarea')) return
+      if (e.key === '`') toggleOverlay()
+      // ? opens Help from anywhere except mid-run (the game screen keeps its own keys).
+      else if (e.key === '?' && useDevice.getState().route !== 'play') navigate('help')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -68,6 +73,7 @@ export function App() {
           {route === 'report' && <ReportScreen />}
           {route === 'library' && <LibraryScreen />}
           {route === 'settings' && <SettingsScreen />}
+          {route === 'help' && <HelpScreen />}
           {route === 'learn' && <LearningPathScreen key={songId} songId={songId} />}
           {route === 'parts' && <PartsEditor key={songId} songId={songId} />}
         </main>
@@ -121,6 +127,9 @@ function StatusBar() {
           <span className={`size-2 rounded-full ${dot}`} aria-hidden />
           {label}
         </span>
+        <Button variant="ghost" size="icon" aria-label="Help" onClick={() => navigate('help')}>
+          <CircleHelp />
+        </Button>
         <Button variant="ghost" size="icon" aria-label="Settings" onClick={() => navigate('settings')}>
           <Settings />
         </Button>

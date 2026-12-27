@@ -1,5 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, net, protocol } from 'electron'
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
+import { homedir } from 'node:os'
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, extname, join, normalize, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -107,6 +108,11 @@ export function registerSongs(opts: { isDev: boolean; rendererDir: string }) {
   ipcMain.handle('songs:import', async (e, file: string) => {
     const kind = IMPORT_EXT[extname(file).toLowerCase()]
     if (!kind || !existsSync(file)) throw new Error('Choose a PDF, MusicXML (.musicxml, .xml, .mxl) or MIDI (.mid) file.')
+    // PDF reading needs two outside tools: say which one is missing before starting.
+    if (kind === 'pdf') {
+      if (!findAudiveris()) throw new Error('AUDIVERIS_MISSING')
+      if (!hasCommand('python3')) throw new Error('PYTHON_MISSING')
+    }
     const name = basename(file, extname(file))
     const id = uniqueId(slug(name), (c) => isBundled(c) || existsSync(join(userDir(), c)))
     const dir = join(userDir(), id)
@@ -196,9 +202,25 @@ function capture(cmd: string, args: string[]): Promise<string> {
   })
 }
 
+const TOOL_PATH = `${process.env.PATH ?? ''}:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin`
+
+/** Audiveris, where scripts/omr.sh looks for it. */
+export function findAudiveris(): string | null {
+  const candidates = [
+    process.env.AUDIVERIS,
+    join(homedir(), 'Applications/Audiveris.app/Contents/MacOS/Audiveris'),
+    '/Applications/Audiveris.app/Contents/MacOS/Audiveris',
+  ]
+  return candidates.find((c): c is string => !!c && existsSync(c)) ?? null
+}
+
+function hasCommand(cmd: string): boolean {
+  return spawnSync('/usr/bin/which', [cmd], { env: { ...process.env, PATH: TOOL_PATH } }).status === 0
+}
+
 function run(cmd: string, args: string[], onLine: (line: string) => void): Promise<void> {
   return new Promise((resolve, reject) => {
-    const p = spawn(cmd, args, { env: { ...process.env, PATH: `${process.env.PATH ?? ''}:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin` } })
+    const p = spawn(cmd, args, { env: { ...process.env, PATH: TOOL_PATH } })
     const tail: string[] = []
     const feed = (d: Buffer) => {
       for (const line of d.toString('utf8').split('\n')) {

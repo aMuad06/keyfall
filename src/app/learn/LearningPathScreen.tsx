@@ -6,6 +6,7 @@ import { beatToSeconds, bpmAt } from '@/songs/load'
 import { settingLabel } from '@/songs/zones'
 import { useSettings } from '@/store/settings'
 import { TEST_HOOKS } from '@/lib/test-hooks'
+import { onControl } from '@/midi/controls'
 import type { LearningPlan, Part } from '@/learning/parts'
 import { LEARNING } from '@/learning/learning.config'
 import { coachingCard } from '@/learning/coaching'
@@ -71,12 +72,32 @@ export function LearningPathScreen({ songId }: { songId: string }) {
     return () => clearInterval(id)
   }, [songId])
 
+  // Enter (or a MIDI-learned play button) continues to the next step, hands on the keyboard.
+  useEffect(() => {
+    const go = () => {
+      const s = useLearning.getState()
+      if (s.plan && s.progress && peekStep()) runStep(continueStep() ?? peekStep())
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.metaKey || e.ctrlKey) return
+      if (e.target instanceof Element && e.target.closest('button, input, textarea, [role="combobox"], [role="dialog"]')) return
+      e.preventDefault()
+      go()
+    }
+    window.addEventListener('keydown', onKey)
+    const off = onControl((a) => a === 'playPause' && go())
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      off()
+    }
+  }, [])
+
   // Dev handle for acceptance checks over the DevTools protocol.
   useEffect(() => {
     if (!TEST_HOOKS) return
     const w = window as unknown as { __keyfall?: Record<string, unknown> }
     w.__keyfall = {
-      ...(w.__keyfall ?? {}),
+      ...w.__keyfall,
       learn: {
         state: () => {
           const s = useLearning.getState()
@@ -158,7 +179,7 @@ export function LearningPathScreen({ songId }: { songId: string }) {
           </div>
           <div className="flex items-center gap-3">
             <Button size="lg" disabled={!next} onClick={() => runStep(continueStep() ?? peekStep())}>
-              Continue <ArrowRight />
+              Continue <ArrowRight /> <kbd className="ml-1 text-[12px] opacity-70">Enter</kbd>
             </Button>
             <span className="text-[13px] text-muted-foreground">Nothing is locked: open any part below to jump to any stage.</span>
           </div>

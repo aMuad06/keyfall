@@ -16,7 +16,7 @@ if (TEST_HOOKS) {
     ([bus, device, live, audio, lat, learning, settings, runtime, octave, game]) => {
       const w = window as unknown as Record<string, unknown>
       w.__keyfall = {
-        ...((w.__keyfall as object) ?? {}),
+        ...(w.__keyfall as object | undefined),
         midi: bus.virtualMidi,
         /** Raw bytes as if from a MIDI port (scripts/replay.ts --via-app). */
         midiIn: (bytes: number[]) => bus.inputBus.receive(bytes, performance.now(), 'midi'),

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { motionReduced } from '@/store/settings'
+import { motionReduced, useSettings } from '@/store/settings'
 import { toast } from 'sonner'
 import { ArrowLeft, Crosshair, Crown, Download, GraduationCap, Pause, Play, RotateCcw, SkipForward, Star, ZoomIn, ZoomOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -14,15 +14,35 @@ import type { Attempt } from '@/grading/types'
 import { setPrefs, useGame } from '@/store/game'
 import { beginDrill, continueStep, setActiveStep, useLearning } from '@/store/learning'
 import { StageBanner } from '../game/panels'
+import { onControl } from '@/midi/controls'
 import { navigate, piano } from '../runtime'
 
 export function ReportScreen() {
   const result = useGame((s) => s.result)
   const attempts = useGame((s) => s.attempts)
+  // Esc leaves; R (or a MIDI-learned restart) plays the same section again. In the Learning
+  // Path, Enter / Space / MIDI play continue (StepResultBanner); in Free Practice they replay.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && navigate(useGame.getState().result?.attempt.step ? 'learn' : 'play')
+    const inStep = () => !!useGame.getState().result?.attempt.step
+    const again = () => navigate('play') // same as "Play again"
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || (e.target instanceof Element && e.target.closest('input, textarea, button'))) return
+      if (e.key === 'Escape') navigate(inStep() ? 'learn' : 'play')
+      else if (e.key.toLowerCase() === 'r') again()
+      else if (!inStep() && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault()
+        again()
+      }
+    }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    const off = onControl((a) => {
+      if (a === 'restart' || (a === 'playPause' && !inStep())) again()
+    })
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      off()
+    }
   }, [])
   if (!result) {
     return (
@@ -59,7 +79,7 @@ export function ReportScreen() {
           </Button>
           {!fromPath && (
             <Button size="sm" onClick={() => navigate('play')}>
-              <RotateCcw /> Play again
+              <RotateCcw /> Play again <kbd className="ml-1 text-[12px] opacity-70">R</kbd>
             </Button>
           )}
         </div>
@@ -130,7 +150,11 @@ function StepResultBanner({ attemptId }: { attemptId: string }) {
       }
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    const off = onControl((a) => a === 'playPause' && next())
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      off()
+    }
   }, [])
   if (!last || last.attemptId !== attemptId) return null
   const offer = last.result.drillOffer
@@ -494,7 +518,10 @@ function Histogram({ errors }: { errors: number[] }) {
 }
 
 function Heatmap({ report, chart }: { report: Report; chart: Chart }) {
-  const color = (v: number) => (v >= 95 ? '#2f9e6b' : v >= 88 ? '#5fae5a' : v >= 78 ? '#b6a93c' : v >= 65 ? '#d08a2e' : '#c8424c')
+  // Colour-blind mode: a blue-to-vermilion scale (Okabe–Ito) instead of green-to-red. The score is printed in each cell too.
+  const cb = useSettings((s) => s.handColors === 'colorblind')
+  const scale = cb ? ['#4a9fd8', '#86c5ea', '#c9c3b8', '#e69f00', '#d55e00'] : ['#2f9e6b', '#5fae5a', '#b6a93c', '#d08a2e', '#c8424c']
+  const color = (v: number) => scale[v >= 95 ? 0 : v >= 88 ? 1 : v >= 78 ? 2 : v >= 65 ? 3 : 4]
   return (
     <div className="flex flex-wrap gap-1.5">
       {chart.bars.map((b) => {

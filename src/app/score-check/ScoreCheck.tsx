@@ -90,22 +90,21 @@ export function ScoreCheck({ songId }: { songId: string }) {
   const play = useCallback(
     async (fromMeasure: number, toMeasure: number, chart: Song | undefined = song, as: 'reading' | 'alternative' = 'reading') => {
       if (!chart) return
-      const song = chart
       stop()
       await resumeAudio()
-      const start = song.measures[fromMeasure - 1].startBeat
-      const endM = song.measures[toMeasure - 1]
+      const start = chart.measures[fromMeasure - 1].startBeat
+      const endM = chart.measures[toMeasure - 1]
       const end = endM.startBeat + endM.durationBeats
       const t0 = audioContext().currentTime + 0.15
-      const offset = beatToSeconds(song, start)
-      for (const n of song.notes) {
+      const offset = beatToSeconds(chart, start)
+      for (const n of chart.notes) {
         if (n.startBeat < start - 1e-6 || n.startBeat >= end - 1e-6) continue
-        const when = t0 + beatToSeconds(song, n.startBeat) - offset
-        const dur = beatToSeconds(song, n.startBeat + n.durationBeats) - beatToSeconds(song, n.startBeat)
+        const when = t0 + beatToSeconds(chart, n.startBeat) - offset
+        const dur = beatToSeconds(chart, n.startBeat + n.durationBeats) - beatToSeconds(chart, n.startBeat)
         piano.playAt(n.midi, n.velocityHint ?? 72, when, Math.max(0.05, dur))
       }
       setPlaying(as)
-      stopTimer.current = window.setTimeout(() => setPlaying(false), (beatToSeconds(song, end) - offset + 0.6) * 1000)
+      stopTimer.current = window.setTimeout(() => setPlaying(false), (beatToSeconds(chart, end) - offset + 0.6) * 1000)
     },
     [song, stop],
   )

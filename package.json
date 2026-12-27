@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build:samples": "python3 -I scripts/build-samples.py",
-    "dist": "electron-vite build && electron-builder --mac dmg --universal"
+    "dist": "electron-vite build && electron-builder --mac dmg --universal",
+    "lint": "oxlint --deny-warnings src electron scripts tests",
+    "check": "npm run typecheck && npm run lint && npm test"
   },
   "author": "",
   "type": "commonjs",
@@ -40,6 +42,7 @@
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
     "happy-dom": "^21.0.4",
+    "oxlint": "^1.99.0",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.5.0",
     "typescript": "^7.1.2",

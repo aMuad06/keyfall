@@ -11,7 +11,7 @@ app.whenReady().then(async () => {
   const win = new BrowserWindow({ width: 64, height: 64, show: false, transparent: true, frame: false, useContentSize: true, webPreferences: { offscreen: true } })
   const tmp = join(tmpdir(), `keyfall-render-${process.pid}.html`)
   for (const j of jobs) {
-    if (!/\.svg$/.test(j.src) || !/\.png$/.test(j.out)) throw new Error(`bad job ${JSON.stringify(j)}`)
+    if (!j.src.endsWith('.svg') || !j.out.endsWith('.png')) throw new Error(`bad job ${JSON.stringify(j)}`)
     const w = j.w, h = j.h ?? j.w
     win.setContentSize(w, h)
     const svg = readFileSync(resolve(j.src), 'utf8')

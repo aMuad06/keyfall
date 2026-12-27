@@ -41,9 +41,9 @@ export function parseMusicXml(xml: string, opts: ParseOptions): Song {
 
   // Measure grid from all parts: start = running sum of the longest part's measure.
   const measureCount = Math.max(...parts.map((p) => children(p, 'measure').length))
-  const durations = new Array<number>(measureCount).fill(0)
-  const timeSigs: ([number, number] | undefined)[] = new Array(measureCount).fill(undefined)
-  const labels: (string | undefined)[] = new Array(measureCount).fill(undefined)
+  const durations = Array.from({ length: measureCount }, () => 0)
+  const timeSigs: ([number, number] | undefined)[] = Array.from({ length: measureCount }, () => undefined)
+  const labels: (string | undefined)[] = Array.from({ length: measureCount }, () => undefined)
 
   const notes: Note[] = []
   const pedal: Song['pedal'] = []

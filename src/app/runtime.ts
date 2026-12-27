@@ -11,6 +11,7 @@ import { RangeTracker } from '@/midi/range'
 import { noteName } from '@/game/keyboard-layout'
 import { resetLiveInput } from '@/game/live-input'
 import { useDevice, type Route } from '@/store/device'
+import { ERRORS } from '@/lib/errors'
 import { loadSetting, saveSetting } from '@/store/persist'
 import { loadGamePrefs } from '@/store/game'
 import { loadSettings, registerSettingEffects, useSettings } from '@/store/settings'
@@ -48,10 +49,10 @@ export async function startRuntime() {
   // Save files that couldn't be read were set aside (never overwritten): say so plainly.
   void window.keyfall?.data?.problems().then((ps) => {
     for (const p of ps)
-      toast.error(`A save file couldn't be read: ${p.file}`, {
-        description: `It was moved to ${p.movedTo} and Keyfall started fresh for it. Restore from a backup in Settings → Data if you need it. (${p.reason})`,
-        duration: 20000,
-      })
+    {
+      const err = ERRORS.corruptSave(p.file, p.movedTo)
+      toast.error(err.title, { description: `${err.next} (${p.reason})`, duration: 20000 })
+    }
   })
   if (!setupSeen) useDevice.setState({ route: 'setup' })
 
@@ -124,7 +125,8 @@ export async function startRuntime() {
     onConnect: (port) => toast.success(`${port.name} connected`, { id: 'midi-status' }),
     onDisconnect: (port) => {
       silence()
-      toast.error(`${port.name} disconnected`, { id: 'midi-status' })
+      const err = ERRORS.disconnected(port.name)
+      toast.error(err.title, { id: 'midi-status', description: err.next })
     },
   })
 
@@ -145,6 +147,12 @@ async function loadPiano() {
   } catch (err) {
     console.error('Piano failed to load', err)
     useDevice.setState({ audioStatus: 'error' })
+    toast.error(ERRORS.samples.title, {
+      id: 'samples',
+      description: ERRORS.samples.next,
+      duration: Infinity,
+      action: { label: 'Try again', onClick: () => void reloadPiano() },
+    })
   }
 }
 

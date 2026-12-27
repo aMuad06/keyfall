@@ -217,10 +217,10 @@ export function GameScreen({ songId }: { songId: string }) {
 
   const startRun = useCallback(
     (modeOverride?: GameMode, handsOverride?: HandSel) => {
-      const song = useLearning.getState().song
-      if (!song) return
+      const current = useLearning.getState().song
+      if (!current) return
       const step = useLearning.getState().active
-      const c = configFor(step, useGame.getState().prefs, song)
+      const c = configFor(step, useGame.getState().prefs, current)
       const mode = modeOverride ?? c.mode
       // The Listen stage plays both hands, then each hand alone.
       let hands = handsOverride ?? c.hands
@@ -228,7 +228,7 @@ export function GameScreen({ songId }: { songId: string }) {
         listenQueue.current = [...(step.listenHands ?? ['both'])]
         hands = listenQueue.current.shift() ?? 'both'
       }
-      const chart = chartFor(song, c, hands)
+      const chart = chartFor(current, c, hands)
       if (!chart.chords.length && mode !== 'listen') {
         toast.error('No notes here fit on the keyboard.')
         return
@@ -395,6 +395,19 @@ export function GameScreen({ songId }: { songId: string }) {
 
   useEffect(() => onControl(control), [control])
 
+  // Hot-plug: losing the keyboard mid-run pauses at the next tile (nothing is judged while it's
+  // gone); plugging it back in and playing that tile carries on from there.
+  useEffect(
+    () =>
+      useDevice.subscribe((d, prev) => {
+        const s = sessionRef.current
+        if (prev.midiStatus === 'connected' && d.midiStatus !== 'connected' && s && s.mode !== 'listen') s.pause()
+        else if (prev.midiStatus !== 'connected' && d.midiStatus === 'connected' && s?.phase === 'ready' && panel === 'running')
+          toast('Keyboard back: play the next tile to carry on.', { id: 'midi-resume' })
+      }),
+    [panel],
+  )
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
@@ -438,7 +451,7 @@ export function GameScreen({ songId }: { songId: string }) {
     if (!TEST_HOOKS) return
     const w = window as unknown as { __keyfall?: Record<string, unknown> }
     w.__keyfall = {
-      ...(w.__keyfall ?? {}),
+      ...w.__keyfall,
       game: {
         start: (mode?: GameMode) => startRun(mode),
         replay: (o?: ReplayOptions) => (sessionRef.current ? replay(sessionRef.current, o) : Promise.resolve()),

@@ -189,12 +189,14 @@ describe('trouble-spot drill', () => {
       graded(80, 50, 90, [spot]),
       graded(80, 50, 90, [spot, { measure: 1, beat: 1 }]),
     ]
-    for (const [i, o] of outs.entries()) {
+    const offers: unknown[] = []
+    for (const o of outs) {
       const r = run(p, step, o)
       p = r.progress
       offer = r.result.drillOffer
-      if (i < 3) expect(offer).toBeUndefined()
+      offers.push(offer)
     }
+    expect(offers.slice(0, 3)).toEqual([undefined, undefined, undefined])
     expect(offer).toMatchObject({ partId: part.id, measure: 3, beat: 2, errorRuns: 3, hand: 'R' })
 
     p = startDrill(p, part.id, offer!, T0)
@@ -209,11 +211,13 @@ describe('trouble-spot drill', () => {
     expect(s.tempoPct).toBe(40) // 20% below the ladder (50), floored at 40
     expect(s.autoRepeat).toBe(true)
     p = run(p, s, graded(70, 40, 90)).progress // not clean
+    const repeats: unknown[] = []
     for (let i = 0; i < 3; i++) {
       const r = run(p, nextStep(song, plan, p, T0)!, graded(95, 40, 100))
       p = r.progress
-      if (i < 2) expect(r.result.repeat).toBe(true)
+      repeats.push(r.result.repeat)
     }
+    expect(repeats.slice(0, 2)).toEqual([true, true])
     s = nextStep(song, plan, p, T0)!
     expect(s.kind).toBe('drill-reinsert')
     expect([s.range.startMeasure, s.range.endMeasure]).toEqual([2, 4]) // one measure before through one after
@@ -406,7 +410,8 @@ describe('daily session', () => {
     // Parts already due at the end of the session are not "due tomorrow".
     const dueNow = lines.find((l) => l.startsWith('Still due for review'))
     const tomorrow = lines.find((l) => l.startsWith('Due tomorrow'))
-    if (dueNow && tomorrow) for (const name of dueNow.split(': ')[1].split(', ')) expect(tomorrow).not.toContain(name)
+    const overlap = dueNow && tomorrow ? dueNow.split(': ')[1].split(', ').filter((name) => tomorrow.includes(name)) : []
+    expect(overlap).toEqual([])
     expect(lines.some((l) => /started at \d+%, next run at \d+%/.test(l))).toBe(true)
   })
 })

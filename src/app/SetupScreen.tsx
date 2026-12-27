@@ -52,7 +52,7 @@ function SetupIllustration() {
       <rect x="190" y="20" width="420" height="190" rx="10" fill="#151829" stroke="#3a3f5c" strokeWidth="3" />
       <rect x="205" y="35" width="390" height="160" rx="4" fill="#0b0d18" />
       {[0, 1, 2, 3, 4, 5].map((i) => (
-        <rect key={i} x={230 + i * 58} y={60 + (i % 3) * 25} width="14" height={30 + (i % 2) * 25} rx="3" fill={i % 2 ? '#e69f00' : '#56b4e9'} />
+        <rect key={i} x={230 + i * 58} y={60 + (i % 3) * 25} width="14" height={30 + (i % 2) * 25} rx="3" fill={i % 2 ? 'var(--hand-left)' : 'var(--hand-right)'} />
       ))}
       {keys.map((i) => (
         <rect key={i} x={205 + (i * 390) / 29} y="160" width={390 / 29 - 1} height="35" fill="#e9e6de" />

@@ -18,20 +18,12 @@ const SIZE = 64
  */
 class LatencyMonitor {
   private samples: LatencySample[] = []
-  private count = 0
 
   record(eventTime: number, handlerTime: number, scheduledAt: number) {
     const out = contextTimeToPerf(scheduledAt)
     const s = { handlerMs: handlerTime - eventTime, audioMs: out - handlerTime, totalMs: out - eventTime }
     this.samples.push(s)
     if (this.samples.length > SIZE) this.samples.shift()
-    if (++this.count % 32 === 0) {
-      const st = this.stats()
-      console.info(
-        `[latency] key→sound median ${st.median.toFixed(1)} ms, p95 ${st.p95.toFixed(1)} ms ` +
-          `(buffer ${st.bufferMs.toFixed(1)}, output device ${st.outputMs.toFixed(1)}, handler ${st.handlerMedian.toFixed(2)}) over ${st.n} notes`,
-      )
-    }
   }
 
   stats() {
