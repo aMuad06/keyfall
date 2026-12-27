@@ -1,4 +1,5 @@
-import { Activity, AlertTriangle, Cable, Check, GraduationCap, Keyboard, Play, RotateCcw, Timer, Volume2 } from 'lucide-react'
+import { Activity, AlertTriangle, Cable, Check, GraduationCap, Keyboard, Library, Play, RotateCcw, Timer, Volume2 } from 'lucide-react'
+import { displayTitle, useLibrary } from '@/songs/library'
 import { setActiveStep } from '@/store/learning'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -12,16 +13,20 @@ import { navigate, recalibrate, selectPort, setAudioOffset, setBufferMode, setMa
 const AUTO = '__auto__'
 
 export function ConnectScreen() {
+  const current = useLibrary((s) => s.entries.find((e) => e.id === s.currentId))
   return (
     // my-auto centres vertically when there's room and scrolls cleanly when there isn't.
     <div className="m-auto grid w-full max-w-5xl gap-5 md:grid-cols-2">
       <Card className="md:col-span-2">
         <CardContent className="flex items-center justify-between gap-4">
           <div>
-            <div className="font-display text-lg font-semibold">Mia &amp; Sebastian's Theme</div>
-            <div className="text-sm text-muted-foreground">Justin Hurwitz · arr. Joachim Valente · falling tiles on your GX49</div>
+            <div className="font-display text-lg font-semibold">{current ? displayTitle(current) : 'Loading…'}</div>
+            <div className="text-sm text-muted-foreground">{[current?.meta?.composer, 'falling tiles on your GX49'].filter(Boolean).join(' · ')}</div>
           </div>
           <div className="flex gap-2">
+            <Button size="lg" variant="ghost" onClick={() => navigate('library')}>
+              <Library /> Library
+            </Button>
             <Button size="lg" variant="secondary" onClick={() => (setActiveStep(null), navigate('play'))}>
               <Play /> Free Practice
             </Button>

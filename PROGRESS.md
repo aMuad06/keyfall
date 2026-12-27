@@ -1,5 +1,28 @@
 # Progress
 
+The three specs this app is built from are in `docs/specs/`.
+
+## Milestone 8: Import UI (done)
+
+- **Library screen** (status bar → Library). It has an **Import a score** button for PDF (read with Audiveris), MusicXML (.musicxml, .xml, .mxl) or MIDI. Each card opens that song's Learning Path, Free Practice or Score Check. Imports can be deleted, along with their progress and recorded attempts.
+- **Every import goes through Score Check** and waits under "Waiting for Score Check" until **Looks right**. Title and composer are editable there.
+  - A PDF import shows the page beside the engraving.
+  - A MusicXML import shows only the engraving.
+  - A MIDI import shows the note roll. A single-track file has a "Right hand from" control (default C4), saved to `import.json`.
+- **MIDI parsing:** with `@tonejs/midi` (listed in the spec), in `src/songs/midi.ts`, with 4 tests.
+- **Storage:** imports live in `userData/songs/<id>/`. Every song file is served at `kfsong://<id>/<file>`, from userData first, then bundled. This also fixes packaged builds never reading back a saved review or parts.
+- **App:** the current song is remembered. The Learning Path, Free Practice, the reports and the Parts Editor all follow it.
+- **Checked in the app:**
+  - imported a two-track MIDI, a one-track MIDI, a MusicXML file and a PDF (Audiveris took 15 s);
+  - changed the hand split;
+  - approved a song, opened its Learning Path and played steps on it with the replay;
+  - deleted the imports.
+  - Typecheck clean, 128 tests, build OK.
+- **Limits:**
+  - corrections for an import are not editable in the app; "Something's wrong" notes are saved in `review.json`;
+  - repeats in MIDI or MusicXML are not unfolded (as before).
+
+
 ## Learning Path: done (commit 82d332c)
 
 - **Octave range zones (Milestone 7):**
@@ -50,4 +73,4 @@
    - parts that start mid-measure in the cadenza;
    - the repeat threshold (70%);
    - 15-minute sessions get only one warm-up review.
-5. Then Milestone 8 (import UI) and Milestone 9 (polish and packaging).
+5. Milestone 9 (polish and packaging): Magic UI accents, a complete Settings screen, a universal `.dmg`. The build must ship `scripts/omr.sh` and `omr-layout.py` as resources for PDF import. Audiveris and python3 stay external requirements.

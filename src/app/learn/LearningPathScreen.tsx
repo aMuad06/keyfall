@@ -107,9 +107,17 @@ export function LearningPathScreen({ songId }: { songId: string }) {
         <div>
           <h1 className="font-display text-2xl font-semibold tracking-tight">{song.title}</h1>
           <p className="text-[15px] text-muted-foreground">
-            {song.composer}
-            {song.arranger ? ` · arr. ${song.arranger}` : ''} · {bpmAt(song, 0)} BPM · {song.timeSignature.join('/')} · {song.keySignature} · about {Math.round(secs / 60)} min ·{' '}
-            {plan.parts.length} parts
+            {[
+              song.composer,
+              song.arranger && `arr. ${song.arranger}`,
+              `${bpmAt(song, 0)} BPM`,
+              song.timeSignature.join('/'),
+              song.keySignature,
+              secs < 45 ? 'under a minute' : `about ${Math.round(secs / 60)} min`,
+              `${plan.parts.length} part${plan.parts.length === 1 ? '' : 's'}`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </p>
         </div>
         <div className="flex gap-2">

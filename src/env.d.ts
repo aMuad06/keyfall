@@ -20,7 +20,12 @@ declare global {
       }
       setFullScreen: (on: boolean) => Promise<void>
       songs: {
-        write: (id: string, name: 'review.json' | 'song.json' | 'parts.json', content: string) => Promise<string>
+        write: (id: string, name: 'review.json' | 'song.json' | 'parts.json' | 'meta.json' | 'import.json', content: string) => Promise<string>
+        list: () => Promise<import('./songs/library').LibraryEntry[]>
+        pick: () => Promise<string | null>
+        import: (file: string) => Promise<import('./songs/library').SongMeta>
+        remove: (id: string) => Promise<void>
+        onImportProgress: (cb: (p: { id: string; line: string }) => void) => () => void
       }
     }
   }

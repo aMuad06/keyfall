@@ -3,9 +3,11 @@ import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { App } from '@/app/App'
 import { startRuntime } from '@/app/runtime'
+import { loadLibrary, useLibrary } from '@/songs/library'
 import './index.css'
 
 startRuntime()
+void loadLibrary()
 
 if (import.meta.env.DEV) {
   // Handle for test scripts driving the app over the DevTools protocol (see scripts/drive.mjs).
@@ -17,6 +19,7 @@ if (import.meta.env.DEV) {
         midi: bus.virtualMidi,
         go: (route: string) => device.useDevice.setState({ route: route as never }),
         learning: learning.useLearning,
+        library: useLibrary,
         state: device.useDevice.getState,
         live: live.liveInput,
         audioContext: () => audio.audioContext(),

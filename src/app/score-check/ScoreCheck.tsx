@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Flag, Play, Square, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Flag, GraduationCap, Play, Square, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { audioContext, resumeAudio } from '@/audio/context'
 import { applyXmlFixes, beatToSeconds, buildSong, loadSongSource, type Review, type ReviewStatus, type SongSource } from '@/songs/load'
+import { midiHandSource, DEFAULT_SPLIT } from '@/songs/midi'
+import { refreshLibrary, saveMeta, selectSong, useLibrary } from '@/songs/library'
+import { invalidateLearning } from '@/store/learning'
+import { noteName } from '@/game/keyboard-layout'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { AppliedOp } from '@/songs/corrections'
 import type { Song } from '@/songs/types'
 import { navigate, piano } from '../runtime'
@@ -14,8 +19,10 @@ import { MeasureRoll } from './MeasureRoll'
 type Loaded = { src: SongSource; song: Song; results: AppliedOp[]; displayXml: string }
 
 /**
- * Dev-only review screen: the printed page (left) against the OMR engraving (right, top)
- * and the chart Keyfall will actually play (right, bottom), one measure at a time.
+ * Review screen for every song: the printed page (left, when the import was a PDF) against the
+ * engraving (MusicXML) and the chart Keyfall will actually play, one measure at a time. An
+ * import reaches the library only after "Looks right" here; the bundled song needs every
+ * measure checked and every flag resolved.
  */
 export function ScoreCheck({ songId }: { songId: string }) {
   const [data, setData] = useState<Loaded | null>(null)
@@ -29,7 +36,7 @@ export function ScoreCheck({ songId }: { songId: string }) {
     loadSongSource(songId)
       .then((src) => {
         const built = buildSong(src)
-        setData({ src, ...built, displayXml: applyXmlFixes(src.xml, src.corrections.parse) })
+        setData({ src, ...built, displayXml: src.xml ? applyXmlFixes(src.xml, src.corrections.parse) : '' })
         setReview(src.review)
       })
       .catch((e) => setError(String(e)))
@@ -114,7 +121,7 @@ export function ScoreCheck({ songId }: { songId: string }) {
         e.preventDefault()
         mark('issue')
         document.getElementById('issue-note')?.focus()
-      } else if (e.key === 'Escape') navigate('connect')
+      } else if (e.key === 'Escape') navigate('library')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -122,13 +129,38 @@ export function ScoreCheck({ songId }: { songId: string }) {
 
   useEffect(() => stop, [stop])
 
+  const entry = useLibrary((s) => s.entries.find((e) => e.id === songId))
+  const builtIn = entry?.builtIn ?? true
+
   const approve = async () => {
     if (!song || !window.keyfall) return
     const approvedAt = new Date().toISOString()
     const chart = { ...song, verified: { approvedAt, measures: count } }
     await window.keyfall.songs.write(songId, 'song.json', JSON.stringify(chart, null, 1) + '\n')
     saveReview({ ...review, approvedAt })
-    toast.success('Chart approved and saved as song.json')
+    await refreshLibrary()
+    invalidateLearning(songId)
+    toast.success(builtIn ? 'Chart approved and saved as song.json' : `${song.title} is in your library`)
+  }
+
+  /** Rebuild the chart after an import setting changes (MIDI hand split). */
+  const setSplit = async (splitAt: number) => {
+    if (!data) return
+    const importSettings = { ...data.src.importSettings, splitAt }
+    await window.keyfall?.songs.write(songId, 'import.json', JSON.stringify(importSettings, null, 2) + '\n')
+    const src = { ...data.src, importSettings }
+    setData({ ...data, src, ...buildSong(src) })
+    invalidateLearning(songId)
+  }
+
+  const saveTitle = async (title: string, composer: string) => {
+    const meta = data?.src.meta
+    if (!meta || (title === meta.title && composer === meta.composer) || !title.trim()) return
+    const next = { ...meta, title: title.trim(), composer: composer.trim() }
+    await saveMeta(next)
+    const src = { ...data.src, meta: next }
+    setData({ ...data, src, ...buildSong(src) })
+    invalidateLearning(songId)
   }
 
   if (error) return <p className="m-auto text-destructive">{error}</p>
@@ -136,49 +168,91 @@ export function ScoreCheck({ songId }: { songId: string }) {
 
   const status = review.measures[selected]?.status
   const allOk = reviewed === count
-  const canApprove = allOk && failed.length === 0 && flagged.size === 0
+  // Imports: one "looks right" once nothing is flagged; the bundled song: every measure too.
+  const canApprove = failed.length === 0 && flagged.size === 0 && (builtIn ? allOk : true)
+  const hands = data.src.midi ? midiHandSource(data.src.midi) : null
+  const hasPages = !!data.src.layout
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* Header */}
       <div className="flex shrink-0 items-center gap-4 border-b px-4 py-2.5">
-        <Button variant="ghost" size="sm" className="-ml-2 text-muted-foreground" onClick={() => navigate('connect')}>
-          <ArrowLeft /> Back
+        <Button variant="ghost" size="sm" className="-ml-2 text-muted-foreground" onClick={() => navigate('library')}>
+          <ArrowLeft /> Library
         </Button>
         <div className="min-w-0">
-          <p className="truncate font-semibold">Score Check · {song.title}</p>
+          {data.src.meta && !builtIn ? (
+            <TitleFields key={data.src.meta.title + data.src.meta.composer} title={data.src.meta.title} composer={data.src.meta.composer} onSave={saveTitle} />
+          ) : (
+            <p className="truncate font-semibold">Score Check · {song.title}</p>
+          )}
           <p className="text-[13px] text-muted-foreground tabular">
             {song.keySignature} · {song.timeSignature.join('/')} · ♩ = {song.tempoMap[0]?.bpm} · {count} parsed measures ·{' '}
             {song.notes.length} notes
           </p>
         </div>
         <div className="ml-auto flex items-center gap-3">
+          {hands?.kind === 'split' && (
+            <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
+              Right hand from
+              <Select value={String(data.src.importSettings.splitAt ?? DEFAULT_SPLIT)} onValueChange={(v) => setSplit(Number(v))}>
+                <SelectTrigger size="sm" className="w-24">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Array.from({ length: 25 }, (_, i) => 48 + i).map((m) => (
+                    <SelectItem key={m} value={String(m)}>
+                      {noteName(m)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+          )}
           <span className="text-sm text-muted-foreground tabular">
             {reviewed}/{count} reviewed
           </span>
-          <Button size="sm" disabled={!canApprove} onClick={approve} title={canApprove ? '' : 'Review every measure and resolve flags first'}>
-            <Check /> Looks right: approve chart
-          </Button>
+          {review.approvedAt ? (
+            <Button size="sm" onClick={() => (selectSong(songId), navigate('learn'))}>
+              <GraduationCap /> Learning Path
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              disabled={!canApprove}
+              onClick={approve}
+              title={canApprove ? '' : builtIn ? 'Review every measure and resolve flags first' : 'Resolve the flagged measures first'}
+            >
+              <Check /> Looks right{builtIn ? ': approve chart' : ''}
+            </Button>
+          )}
         </div>
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-2">
-        <PagePane
-          base={data.src.base}
-          layout={data.src.layout}
-          selected={selected}
-          onSelect={setSelected}
-          review={review}
-          flagged={flagged}
-        />
-        <div className="flex min-h-0 flex-col border-l">
-          <div className="flex shrink-0 items-center justify-between px-4 pt-3 pb-1.5 text-[13px] text-muted-foreground">
-            <span>OMR engraving (false 8va brackets removed; note fixes show below)</span>
-          </div>
-          <OsmdPane xml={data.displayXml} measure={selected} />
+      <div className={`grid min-h-0 flex-1 ${hasPages ? 'grid-cols-2' : 'grid-cols-1'}`}>
+        {hasPages && (
+          <PagePane base={data.src.base} layout={data.src.layout} selected={selected} onSelect={setSelected} review={review} flagged={flagged} />
+        )}
+        <div className={`flex min-h-0 flex-col ${hasPages ? 'border-l' : 'mx-auto w-full max-w-5xl'}`}>
+          {data.displayXml ? (
+            <>
+              <div className="flex shrink-0 items-center justify-between px-4 pt-3 pb-1.5 text-[13px] text-muted-foreground">
+                <span>{data.src.meta?.kind === 'musicxml' ? 'The imported score' : 'OMR engraving (false 8va brackets removed; note fixes show below)'}</span>
+              </div>
+              <OsmdPane xml={data.displayXml} measure={selected} />
+            </>
+          ) : (
+            <div className="shrink-0 px-4 pt-4 text-[14px] text-muted-foreground">
+              <p>
+                A MIDI file has no engraving: check the notes below against your printed score, measure by measure, and play them to listen.
+                {hands?.kind === 'tracks' && ` Right hand from “${hands.right}”, left hand from “${hands.left}”.`}
+                {hands?.kind === 'split' && ' One track: choose where the right hand starts (top right).'}
+              </p>
+            </div>
+          )}
 
           {/* Measure panel */}
-          <div className="flex max-h-[52%] shrink-0 flex-col gap-3 overflow-y-auto border-t p-4">
+          <div className={`flex shrink-0 flex-col gap-3 overflow-y-auto border-t p-4 ${data.displayXml ? 'max-h-[52%]' : 'mt-3'}`}>
             <div className="flex items-center gap-2">
               <Button variant="ghost" size="icon" aria-label="Previous measure" onClick={() => setSelected(Math.max(1, selected - 1))}>
                 <ChevronLeft />
@@ -263,7 +337,7 @@ export function ScoreCheck({ songId }: { songId: string }) {
                 }}
               />
             )}
-            {song.warnings.length > 0 && selected === 1 && (
+            {song.warnings.length > 0 && (selected === 1 || !builtIn) && (
               <p className="text-[13px] text-muted-foreground">Parser notes: {song.warnings.join(' ')}</p>
             )}
           </div>
@@ -295,4 +369,18 @@ function describeOp({ op, ok, message }: AppliedOp): string {
     case 'shift':
       return `Shifted ${op.semitones > 0 ? '+' : ''}${op.semitones} semitones${why}${message ? ` (${message})` : ''}`
   }
+}
+
+function TitleFields({ title, composer, onSave }: { title: string; composer: string; onSave: (title: string, composer: string) => void }) {
+  const [t, setT] = useState(title)
+  const [c, setC] = useState(composer)
+  const save = () => onSave(t, c)
+  const cls = 'rounded-md border border-transparent bg-transparent px-1 -mx-1 outline-none hover:border-white/10 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40'
+  return (
+    <div className="flex items-baseline gap-2">
+      <span className="font-semibold text-muted-foreground">Score Check ·</span>
+      <input aria-label="Title" className={`${cls} min-w-0 font-semibold`} value={t} onChange={(e) => setT(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} size={Math.max(8, t.length)} />
+      <input aria-label="Composer" placeholder="Composer" className={`${cls} min-w-0 text-[14px] text-muted-foreground`} value={c} onChange={(e) => setC(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} size={Math.max(9, c.length)} />
+    </div>
+  )
 }

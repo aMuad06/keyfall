@@ -1,7 +1,8 @@
 import { app, BrowserWindow, net, protocol, session, shell } from 'electron'
 import { join, normalize, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { registerAttemptIpc, registerLearningIpc, registerSongIpc, registerStoreIpc } from './store'
+import { registerAttemptIpc, registerLearningIpc, registerStoreIpc } from './store'
+import { registerSongs, SONG_SCHEME } from './songs'
 
 const DEV_URL = process.env['ELECTRON_RENDERER_URL']
 const APP_ORIGIN = 'app://keyfall'
@@ -18,6 +19,7 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
 // Packaged builds serve the renderer from app://keyfall: a secure origin with working fetch().
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
+  SONG_SCHEME,
 ])
 
 function registerAppProtocol() {
@@ -100,7 +102,7 @@ function createWindow(): void {
 app.whenReady().then(() => {
   registerAppProtocol()
   registerStoreIpc()
-  registerSongIpc(!!DEV_URL)
+  registerSongs({ isDev: !!DEV_URL, rendererDir: RENDERER_DIR })
   registerAttemptIpc()
   registerLearningIpc()
   installPermissionHandlers()

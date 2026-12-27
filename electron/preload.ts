@@ -18,7 +18,16 @@ contextBridge.exposeInMainWorld('keyfall', {
   },
   setFullScreen: (on: boolean) => ipcRenderer.invoke('win:fullscreen', on) as Promise<void>,
   songs: {
-    write: (id: string, name: 'review.json' | 'song.json' | 'parts.json', content: string) =>
+    write: (id: string, name: 'review.json' | 'song.json' | 'parts.json' | 'meta.json' | 'import.json', content: string) =>
       ipcRenderer.invoke('songs:write', id, name, content) as Promise<string>,
+    list: () => ipcRenderer.invoke('songs:list'),
+    pick: () => ipcRenderer.invoke('songs:pick') as Promise<string | null>,
+    import: (file: string) => ipcRenderer.invoke('songs:import', file),
+    remove: (id: string) => ipcRenderer.invoke('songs:delete', id) as Promise<void>,
+    onImportProgress: (cb: (p: { id: string; line: string }) => void) => {
+      const h = (_e: unknown, p: { id: string; line: string }) => cb(p)
+      ipcRenderer.on('songs:import-progress', h)
+      return () => ipcRenderer.removeListener('songs:import-progress', h)
+    },
   },
 })

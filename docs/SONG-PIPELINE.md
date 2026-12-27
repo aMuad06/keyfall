@@ -54,6 +54,29 @@ the right hand, the left hand and both together (the hands use the together sett
 parts at least 70% identical to an earlier one. The Parts Editor (Learning Path → Edit parts) edits the bar-line cuts and saves the
 file in development (and always to the player's own store).
 
+## Importing songs (Library)
+
+**Library → Import a score** takes a PDF, MusicXML (`.musicxml`, `.xml`, `.mxl`) or MIDI (`.mid`) file.
+
+- **Where songs live.** Bundled songs ship in `assets/songs/<id>/`. Imports go to `~/Library/Application Support/keyfall/songs/<id>/`, which holds:
+  - `meta.json`: title, composer, kind, source file name;
+  - the source file;
+  - `parsed.musicxml` (PDF and MusicXML imports);
+  - for PDFs, also `pages/` and `layout.json`;
+  - `review.json`, `parts.json` and `import.json` once they're written.
+- **How the app reads them.** The main process serves every song file at `kfsong://<id>/<file>`. It looks in userData first, then in the bundled folder, so reviews and parts saved by a packaged build are read back.
+- **PDF.** The main process runs `scripts/omr.sh` (Audiveris, then `omr-layout.py`) and shows its output as progress.
+- **`.mxl`.** Unzipped with the system `unzip`, following `META-INF/container.xml`.
+- **MIDI.** Parsed with `@tonejs/midi` (`src/songs/midi.ts`):
+  - beats are ticks ÷ PPQ, snapped to a 1/96-beat grid;
+  - measures come from the time signatures; tempo, key and CC64 pedal are kept;
+  - with two or more note tracks, the two busiest are the hands, and the higher one is the right hand;
+  - with one track, hands split at a note (default C4). The split can be changed in Score Check and is saved in `import.json`.
+- **Score Check gate.** Every import opens in Score Check and stays under "Waiting for Score Check" until **Looks right**. The title and composer can be edited there.
+  - The bundled song still needs every measure marked and every flag resolved.
+  - An import needs no failed or flagged corrections, then one confirmation.
+- **Deleting.** Deleting an import removes its folder, its Learning Path progress and its recorded attempts.
+
 ## Testing without the keyboard
 
 `node scripts/iac-replay.mjs assets/songs/<song> --measures 1-4 --tempo 50 --hands R [--late 100] [--jitter 30] [--speed 0.9]

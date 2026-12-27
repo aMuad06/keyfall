@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { FileMusic, GraduationCap, Settings } from 'lucide-react'
+import { FileMusic, GraduationCap, Library, Settings } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
 import { Toaster } from '@/components/ui/sonner'
@@ -16,6 +16,8 @@ import { SetupScreen } from './SetupScreen'
 import { LearningPathScreen } from './learn/LearningPathScreen'
 import { PartsEditor } from './learn/PartsEditor'
 import { navigate, toggleOverlay } from './runtime'
+import { LibraryScreen } from './library/LibraryScreen'
+import { openScoreCheck, useLibrary } from '@/songs/library'
 
 const DEV = import.meta.env.DEV
 
@@ -23,6 +25,8 @@ export function App() {
   const { lowest, count } = useDevice(useShallow(displayRange))
   const route = useDevice((s) => s.route)
   const overlay = useDevice((s) => s.overlay)
+  const songId = useLibrary((s) => s.currentId)
+  const checkId = useLibrary((s) => s.checkId)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -41,7 +45,7 @@ export function App() {
   if (route === 'play') {
     return (
       <div className="flex h-full flex-col">
-        <GameScreen songId="mia-sebastian" />
+        <GameScreen key={songId} songId={songId} />
         {overlay && <DebugOverlay />}
         <Toaster position="top-center" />
       </div>
@@ -53,15 +57,16 @@ export function App() {
     <div className="flex h-full flex-col">
       <StatusBar />
       {route === 'score-check' ? (
-        <ScoreCheck songId="mia-sebastian" />
+        <ScoreCheck key={checkId} songId={checkId} />
       ) : (
         <main className="flex min-h-0 flex-1 flex-col overflow-y-auto p-8">
           {route === 'connect' && <ConnectScreen />}
           {route === 'latency' && <LatencyScreen />}
           {route === 'setup' && <SetupScreen />}
           {route === 'report' && <ReportScreen />}
-          {route === 'learn' && <LearningPathScreen songId="mia-sebastian" />}
-          {route === 'parts' && <PartsEditor songId="mia-sebastian" />}
+          {route === 'library' && <LibraryScreen />}
+          {route === 'learn' && <LearningPathScreen key={songId} songId={songId} />}
+          {route === 'parts' && <PartsEditor key={songId} songId={songId} />}
         </main>
       )}
       {DEV && mirror && (
@@ -91,11 +96,19 @@ function StatusBar() {
         <span className={pedal ? 'text-primary' : 'text-muted-foreground/60'} title="Sustain pedal">
           Pedal
         </span>
+        <Button variant="ghost" size="sm" onClick={() => navigate('library')}>
+          <Library /> Library
+        </Button>
         <Button variant="ghost" size="sm" onClick={() => navigate('learn')}>
           <GraduationCap /> Learn
         </Button>
         {DEV && (
-          <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => navigate('score-check')}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground"
+            onClick={() => (openScoreCheck(useLibrary.getState().currentId), navigate('score-check'))}
+          >
             <FileMusic /> Score Check
           </Button>
         )}

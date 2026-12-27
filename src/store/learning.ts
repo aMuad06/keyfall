@@ -78,6 +78,11 @@ async function writeStored(songId: string, s: Stored) {
 let loading: Promise<void> | null = null
 
 /** Load the song, its parts plan and the player's progress (once per song). */
+/** The song changed on disk (Score Check: title, hand split, approval): load it afresh next time. */
+export function invalidateLearning(songId: string) {
+  if (useLearning.getState().songId === songId) useLearning.setState({ songId: null, song: null })
+}
+
 export function loadLearning(songId: string): Promise<void> {
   if (useLearning.getState().songId === songId && useLearning.getState().song) return Promise.resolve()
   loading ??= (async () => {
@@ -95,6 +100,12 @@ export function loadLearning(songId: string): Promise<void> {
       song,
       source,
       plan,
+      // Nothing from another song's screen carries over.
+      selectedPart: null,
+      active: null,
+      sessionBlock: null,
+      summary: null,
+      lastResult: null,
       progress: stored?.progress ?? newSongProgress(songId),
       session: stored?.session ?? null,
       prefs,

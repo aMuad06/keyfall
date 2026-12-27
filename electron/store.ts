@@ -32,25 +32,6 @@ export function registerStoreIpc() {
 }
 
 /**
- * Song files written by Score Check. In development they go next to the song's source in
- * assets/songs/<id>/ (so reviews and approved charts are tracked in git); packaged builds
- * write to userData/songs/<id>/. Only these file names, only simple ids.
- */
-const SONG_FILES = new Set(['review.json', 'song.json', 'parts.json'])
-
-export function registerSongIpc(isDev: boolean) {
-  ipcMain.handle('songs:write', (_e, id: string, name: string, content: string) => {
-    if (!/^[a-z0-9-]+$/.test(id) || !SONG_FILES.has(name)) throw new Error('Refused song write')
-    const base = isDev ? join(app.getAppPath(), 'assets', 'songs') : join(app.getPath('userData'), 'songs')
-    const dir = join(base, id)
-    mkdirSync(dir, { recursive: true })
-    writeFileSync(join(dir, `${name}.tmp`), content)
-    renameSync(join(dir, `${name}.tmp`), join(dir, name))
-    return join(dir, name)
-  })
-}
-
-/**
  * Recorded attempts, one JSON file per song in userData/attempts/. Every Flow, Classic and
  * Blind run is kept, so the progress chart and regrading always have the raw performance.
  */
