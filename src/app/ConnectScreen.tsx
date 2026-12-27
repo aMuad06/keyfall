@@ -1,0 +1,213 @@
+import { AlertTriangle, Cable, Check, Keyboard, RotateCcw, Volume2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Progress } from '@/components/ui/progress'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Slider } from '@/components/ui/slider'
+import { noteName } from '@/game/keyboard-layout'
+import { useDevice } from '@/store/device'
+import { recalibrate, selectPort, setMasterVolume } from './runtime'
+
+const AUTO = '__auto__'
+
+export function ConnectScreen() {
+  return (
+    <div className="mx-auto grid w-full max-w-4xl gap-5 md:grid-cols-[1fr_300px]">
+      <DeviceCard />
+      <div className="flex flex-col gap-5">
+        <LastNoteCard />
+        <SoundCard />
+      </div>
+    </div>
+  )
+}
+
+function DeviceCard() {
+  const s = useDevice()
+  const connected = s.midiStatus === 'connected'
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
+          <Cable className="size-5" />
+        </div>
+        <CardTitle className="text-xl">
+          {connected ? s.activePort?.name : 'Connect your keyboard'}
+        </CardTitle>
+        <CardDescription className="text-[15px] leading-relaxed">
+          {s.midiStatus === 'initializing' && 'Looking for MIDI devices…'}
+          {s.midiStatus === 'searching' && `Plug in the ${s.profile.displayName} over USB. Keyfall will find it automatically.`}
+          {s.midiStatus === 'connected' && 'Connected over USB.'}
+          {s.midiStatus === 'denied' && 'MIDI access was blocked. Restart Keyfall to try again.'}
+          {s.midiStatus === 'unsupported' && 'This build has no Web MIDI support.'}
+        </CardDescription>
+      </CardHeader>
+
+      <CardContent className="flex flex-col gap-6">
+        <PortPicker />
+        {connected ? <Calibration /> : s.midiStatus === 'searching' && <Troubleshooting />}
+      </CardContent>
+    </Card>
+  )
+}
+
+function PortPicker() {
+  const { ports, manualPortName, autoPortId } = useDevice()
+  const autoName = ports.find((p) => p.id === autoPortId)?.name
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor="port" className="text-sm font-medium text-muted-foreground">
+        MIDI input
+      </label>
+      <Select value={manualPortName ?? AUTO} onValueChange={(v) => selectPort(v === AUTO ? null : v)}>
+        <SelectTrigger id="port" className="h-10 w-full text-[15px]">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={AUTO}>Automatic{autoName ? ` (${autoName})` : ''}</SelectItem>
+          {ports.map((p) => (
+            <SelectItem key={p.id} value={p.name}>
+              {p.name}
+            </SelectItem>
+          ))}
+          {manualPortName && !ports.some((p) => p.name === manualPortName) && (
+            <SelectItem value={manualPortName}>{manualPortName} (not connected)</SelectItem>
+          )}
+        </SelectContent>
+      </Select>
+    </div>
+  )
+}
+
+function Calibration() {
+  const { calibrating, lowestNote, profile, calibrationMessage } = useDevice()
+
+  if (calibrating) {
+    return (
+      <div className="rounded-lg border border-primary/40 bg-primary/5 p-4" role="status" aria-live="polite">
+        <p className="text-lg font-semibold">Press the lowest key on your keyboard</p>
+        <p className="mt-1 text-[15px] text-muted-foreground">
+          This tells Keyfall which notes your keys send, including any octave shift.
+        </p>
+        {calibrationMessage && (
+          <p className="mt-3 flex gap-2 text-[15px] text-primary">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            {calibrationMessage}
+          </p>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
+      <div className="flex items-center gap-3">
+        <span className="flex size-8 items-center justify-center rounded-full bg-success/15 text-success">
+          <Check className="size-4" />
+        </span>
+        <div>
+          <p className="font-medium">Keyboard synced</p>
+          <p className="tabular text-[15px] text-muted-foreground">
+            {lowestNote !== null && `${noteName(lowestNote)} to ${noteName(lowestNote + profile.keyCount - 1)}`}
+          </p>
+        </div>
+      </div>
+      <Button variant="outline" onClick={recalibrate}>
+        <RotateCcw /> Re-sync
+      </Button>
+    </div>
+  )
+}
+
+function Troubleshooting() {
+  const tips = [
+    'Check the USB cable, and try a different cable if you have one.',
+    'Plug straight into the Mac, or use a powered hub. Unpowered hubs often fail.',
+    'Quit other music apps (DAWs, other piano apps) that may be holding the keyboard.',
+    'Open Audio MIDI Setup (Applications › Utilities), choose Window › Show MIDI Studio, and check the keyboard appears.',
+    'If it shows there under a different name, pick it in MIDI input above.',
+  ]
+  return (
+    <div>
+      <p className="mb-2 text-sm font-medium text-muted-foreground">Not showing up?</p>
+      <ul className="flex list-disc flex-col gap-1.5 pl-5 text-[15px] leading-relaxed text-muted-foreground">
+        {tips.map((t) => (
+          <li key={t}>{t}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function LastNoteCard() {
+  const { lastNote, pedal } = useDevice()
+  return (
+    <Card>
+      <CardHeader className="pb-0">
+        <CardTitle className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+          <Keyboard className="size-4" /> Press any key
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="flex items-end justify-between" aria-live="polite">
+          <span className="font-display text-5xl font-semibold tracking-tight tabular">
+            {lastNote ? noteName(lastNote.note) : '—'}
+          </span>
+          {lastNote && (
+            <span className="tabular pb-1.5 text-[15px] text-muted-foreground">velocity {lastNote.velocity}</span>
+          )}
+        </div>
+        <div className="mt-4 flex items-center gap-2 text-[15px]">
+          <span
+            className={`size-2.5 rounded-full ${pedal ? 'bg-primary' : 'bg-muted-foreground/30'}`}
+            aria-hidden
+          />
+          <span className={pedal ? 'text-foreground' : 'text-muted-foreground'}>
+            Sustain pedal {pedal ? 'down' : 'up'}
+          </span>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+function SoundCard() {
+  const { audioStatus, audioProgress, masterDb } = useDevice()
+  return (
+    <Card>
+      <CardHeader className="pb-0">
+        <CardTitle className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+          <Volume2 className="size-4" /> Piano
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {audioStatus === 'loading' && (
+          <>
+            <p className="text-[15px]">Loading samples… {Math.round(audioProgress * 100)}%</p>
+            <Progress value={audioProgress * 100} aria-label="Piano samples loading" />
+          </>
+        )}
+        {audioStatus === 'error' && <p className="text-[15px] text-destructive">The piano samples failed to load.</p>}
+        {audioStatus === 'ready' && (
+          <>
+            <label htmlFor="volume" className="flex justify-between text-[15px]">
+              <span>Volume</span>
+              <span className="tabular text-muted-foreground">{masterDb <= -40 ? 'muted' : `${masterDb} dB`}</span>
+            </label>
+            <Slider
+              id="volume"
+              min={-40}
+              max={6}
+              step={1}
+              value={[masterDb]}
+              onValueChange={([v]) => setMasterVolume(v)}
+              onValueCommit={([v]) => setMasterVolume(v, true)}
+              aria-label="Piano volume"
+            />
+          </>
+        )}
+      </CardContent>
+    </Card>
+  )
+}

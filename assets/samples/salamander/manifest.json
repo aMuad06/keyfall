@@ -1,0 +1,183 @@
+{
+  "source": "Salamander Grand Piano V3 (Alexander Holm), CC-BY 3.0",
+  "maxSeconds": 12.0,
+  "layers": [
+    {
+      "id": "v2",
+      "minVelocity": 1,
+      "maxVelocity": 40
+    },
+    {
+      "id": "v6",
+      "minVelocity": 41,
+      "maxVelocity": 62
+    },
+    {
+      "id": "v10",
+      "minVelocity": 63,
+      "maxVelocity": 88
+    },
+    {
+      "id": "v13",
+      "minVelocity": 89,
+      "maxVelocity": 110
+    },
+    {
+      "id": "v16",
+      "minVelocity": 111,
+      "maxVelocity": 127
+    }
+  ],
+  "notes": [
+    {
+      "name": "A0",
+      "file": "A0.flac",
+      "midi": 21
+    },
+    {
+      "name": "C1",
+      "file": "C1.flac",
+      "midi": 24
+    },
+    {
+      "name": "D#1",
+      "file": "Ds1.flac",
+      "midi": 27
+    },
+    {
+      "name": "F#1",
+      "file": "Fs1.flac",
+      "midi": 30
+    },
+    {
+      "name": "A1",
+      "file": "A1.flac",
+      "midi": 33
+    },
+    {
+      "name": "C2",
+      "file": "C2.flac",
+      "midi": 36
+    },
+    {
+      "name": "D#2",
+      "file": "Ds2.flac",
+      "midi": 39
+    },
+    {
+      "name": "F#2",
+      "file": "Fs2.flac",
+      "midi": 42
+    },
+    {
+      "name": "A2",
+      "file": "A2.flac",
+      "midi": 45
+    },
+    {
+      "name": "C3",
+      "file": "C3.flac",
+      "midi": 48
+    },
+    {
+      "name": "D#3",
+      "file": "Ds3.flac",
+      "midi": 51
+    },
+    {
+      "name": "F#3",
+      "file": "Fs3.flac",
+      "midi": 54
+    },
+    {
+      "name": "A3",
+      "file": "A3.flac",
+      "midi": 57
+    },
+    {
+      "name": "C4",
+      "file": "C4.flac",
+      "midi": 60
+    },
+    {
+      "name": "D#4",
+      "file": "Ds4.flac",
+      "midi": 63
+    },
+    {
+      "name": "F#4",
+      "file": "Fs4.flac",
+      "midi": 66
+    },
+    {
+      "name": "A4",
+      "file": "A4.flac",
+      "midi": 69
+    },
+    {
+      "name": "C5",
+      "file": "C5.flac",
+      "midi": 72
+    },
+    {
+      "name": "D#5",
+      "file": "Ds5.flac",
+      "midi": 75
+    },
+    {
+      "name": "F#5",
+      "file": "Fs5.flac",
+      "midi": 78
+    },
+    {
+      "name": "A5",
+      "file": "A5.flac",
+      "midi": 81
+    },
+    {
+      "name": "C6",
+      "file": "C6.flac",
+      "midi": 84
+    },
+    {
+      "name": "D#6",
+      "file": "Ds6.flac",
+      "midi": 87
+    },
+    {
+      "name": "F#6",
+      "file": "Fs6.flac",
+      "midi": 90
+    },
+    {
+      "name": "A6",
+      "file": "A6.flac",
+      "midi": 93
+    },
+    {
+      "name": "C7",
+      "file": "C7.flac",
+      "midi": 96
+    },
+    {
+      "name": "D#7",
+      "file": "Ds7.flac",
+      "midi": 99
+    },
+    {
+      "name": "F#7",
+      "file": "Fs7.flac",
+      "midi": 102
+    },
+    {
+      "name": "A7",
+      "file": "A7.flac",
+      "midi": 105
+    },
+    {
+      "name": "C8",
+      "file": "C8.flac",
+      "midi": 108
+    }
+  ]
+}

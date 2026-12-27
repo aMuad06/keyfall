@@ -1,7 +1,10 @@
-import { contextBridge } from 'electron'
+import { contextBridge, ipcRenderer } from 'electron'
 
-// Minimal, typed bridge. Persistence and file access are added in later milestones.
 contextBridge.exposeInMainWorld('keyfall', {
   platform: process.platform,
   versions: { electron: process.versions.electron, chrome: process.versions.chrome },
+  store: {
+    get: (key: string) => ipcRenderer.invoke('store:get', key),
+    set: (key: string, value: unknown) => ipcRenderer.invoke('store:set', key, value),
+  },
 })

@@ -42,3 +42,12 @@ export function layoutKeys(lowest: number, count: number, width: number): KeyRec
   }
   return keys
 }
+
+/** Which key is under (x, y)? Black keys sit on top, so they are tested first. */
+export function keyAt(keys: KeyRect[], x: number, y: number, height: number): KeyRect | null {
+  if (y <= height * BLACK_KEY_HEIGHT) {
+    const black = keys.find((k) => k.black && x >= k.x && x < k.x + k.w)
+    if (black) return black
+  }
+  return keys.find((k) => !k.black && x >= k.x && x < k.x + k.w) ?? null
+}

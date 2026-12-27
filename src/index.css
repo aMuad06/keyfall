@@ -27,6 +27,7 @@
   --accent: #262041;
   --accent-foreground: #eceef7;
   --destructive: #e5484d;
+  --success: #3fb68b;
   --ring: #f2b544;
 
   /* Game palette (colorblind-safe pair, Okabe-Ito) */
@@ -62,6 +63,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

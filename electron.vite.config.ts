@@ -12,6 +12,7 @@ export default defineConfig({
   },
   renderer: {
     root: '.',
+    publicDir: resolve(__dirname, 'assets'), // samples and songs, served at ./samples, ./songs
     build: { rollupOptions: { input: { index: resolve(__dirname, 'index.html') } } },
     resolve: { alias: { '@': resolve(__dirname, 'src') } },
     plugins: [react(), tailwindcss()],

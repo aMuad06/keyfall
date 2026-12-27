@@ -1,46 +1,62 @@
-import { Cable, Settings } from 'lucide-react'
+import { useEffect } from 'react'
+import { Settings } from 'lucide-react'
+import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Toaster } from '@/components/ui/sonner'
 import { KeyboardMirror } from '@/components/KeyboardMirror'
+import { installDevKeys } from '@/midi/dev-keys'
+import { displayRange, useDevice } from '@/store/device'
+import { ConnectScreen } from './ConnectScreen'
 
-// Placeholder range until Milestone 2 adds device profiles and calibration.
-const PREVIEW_LOWEST = 36
-const PREVIEW_COUNT = 49
+const DEV = import.meta.env.DEV
 
 export function App() {
+  const { lowest, count } = useDevice(useShallow(displayRange))
+
+  useEffect(() => {
+    if (!DEV) return
+    // Home row plays the octave two above the lowest key (middle C on a default GX49).
+    return installDevKeys(() => displayRange(useDevice.getState()).lowest + 24)
+  }, [])
+
   return (
     <div className="flex h-full flex-col">
-      <header className="drag-region flex h-12 shrink-0 items-center justify-between border-b pl-24 pr-3">
-        <span className="font-display text-[15px] font-semibold tracking-tight">Keyfall</span>
-        <div className="no-drag flex items-center gap-3">
-          <span className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-            <span className="size-2 rounded-full bg-muted-foreground/50" aria-hidden />
-            No keyboard
-          </span>
-          <Button variant="ghost" size="icon" aria-label="Settings" disabled>
-            <Settings />
-          </Button>
-        </div>
-      </header>
-
-      <main className="flex min-h-0 flex-1 items-center justify-center p-8">
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
-              <Cable className="size-5" />
-            </div>
-            <CardTitle className="text-xl">Connect your keyboard</CardTitle>
-            <CardDescription className="text-[15px] leading-relaxed">
-              Plug in the Nektar Impact GX49 over USB. Keyfall will find it automatically.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">
-            Device detection arrives in the next milestone.
-          </CardContent>
-        </Card>
+      <StatusBar />
+      <main className="flex min-h-0 flex-1 items-center overflow-y-auto p-8">
+        <ConnectScreen />
       </main>
-
-      <KeyboardMirror lowest={PREVIEW_LOWEST} count={PREVIEW_COUNT} className="h-40 w-full shrink-0" />
+      {DEV && (
+        <p className="px-4 pb-1.5 text-[13px] text-muted-foreground">
+          Dev keyboard: click keys, or A W S E D F T G Y H U J K · Z/X octave · Shift = pedal
+        </p>
+      )}
+      <KeyboardMirror lowest={lowest} count={count} interactive={DEV} className="h-40 w-full shrink-0" />
+      <Toaster position="top-center" />
     </div>
+  )
+}
+
+function StatusBar() {
+  const { midiStatus, calibrating, activePort, pedal } = useDevice()
+  const connected = midiStatus === 'connected'
+  const dot = !connected ? 'bg-muted-foreground/50' : calibrating ? 'bg-primary' : 'bg-success'
+  const label = !connected ? 'No keyboard' : calibrating ? 'Needs sync' : activePort?.name
+
+  return (
+    <header className="drag-region flex h-12 shrink-0 items-center justify-between border-b pl-24 pr-3">
+      <span className="font-display text-[15px] font-semibold tracking-tight">Keyfall</span>
+      <div className="no-drag flex items-center gap-4 text-sm">
+        <span className={pedal ? 'text-primary' : 'text-muted-foreground/60'} title="Sustain pedal">
+          Pedal
+        </span>
+        <span className="flex items-center gap-2 text-muted-foreground" role="status">
+          <span className={`size-2 rounded-full ${dot}`} aria-hidden />
+          {label}
+        </span>
+        <Button variant="ghost" size="icon" aria-label="Settings" disabled>
+          <Settings />
+        </Button>
+      </div>
+    </header>
   )
 }

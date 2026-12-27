@@ -1,30 +1,64 @@
-import { app, BrowserWindow, session, shell } from 'electron'
-import { join } from 'node:path'
+import { app, BrowserWindow, net, protocol, session, shell } from 'electron'
+import { join, normalize, sep } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { registerStoreIpc } from './store'
 
 const DEV_URL = process.env['ELECTRON_RENDERER_URL']
+const APP_ORIGIN = 'app://keyfall'
+const RENDERER_DIR = join(__dirname, '../renderer')
 
-/** True only for documents served by this app (Vite dev server or packaged file://). */
+// Dev/test automation: KEYFALL_DEBUG_PORT=9333 npm run dev exposes the Chrome DevTools protocol.
+if (process.env['KEYFALL_DEBUG_PORT'] && DEV_URL) {
+  app.commandLine.appendSwitch('remote-debugging-port', process.env['KEYFALL_DEBUG_PORT'])
+}
+
+// A MIDI key press is not a "user gesture", so let audio start without a click.
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
+
+// Packaged builds serve the renderer from app://keyfall: a secure origin with working fetch().
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
+])
+
+function registerAppProtocol() {
+  protocol.handle('app', (req) => {
+    const { host, pathname } = new URL(req.url)
+    const rel = decodeURIComponent(pathname === '/' ? '/index.html' : pathname)
+    const target = normalize(join(RENDERER_DIR, rel))
+    if (host !== 'keyfall' || !target.startsWith(RENDERER_DIR + sep)) {
+      return new Response('Not found', { status: 404 })
+    }
+    return net.fetch(pathToFileURL(target).toString())
+  })
+}
+
+/** True only for documents served by this app (Vite dev server or app://keyfall). */
 function isOwnOrigin(url: string | undefined): boolean {
   if (!url) return false
   try {
     const u = new URL(url)
-    if (DEV_URL) return u.origin === new URL(DEV_URL).origin
-    return u.protocol === 'file:'
+    // Compare protocol + host: Node's URL reports origin "null" for custom schemes like app:.
+    const own = new URL(DEV_URL ?? APP_ORIGIN)
+    return u.protocol === own.protocol && u.host === own.host
   } catch {
     return false
   }
 }
 
-// Grant Web MIDI (without SysEx) to our renderer and nothing else.
+// Grant Web MIDI to our renderer and nothing else.
+// Electron (45) routes every requestMIDIAccess() through the 'midiSysex' permission, even with
+// { sysex: false }, and gives no way to tell them apart. So both names are granted for our own
+// origin only; the renderer itself always requests sysex: false.
+const MIDI_PERMISSIONS = new Set(['midi', 'midiSysex'])
+
 function installPermissionHandlers(): void {
   const ses = session.defaultSession
   ses.setPermissionRequestHandler((wc, permission, callback, details) => {
     const origin = details.requestingUrl ?? wc.getURL()
-    const sysex = (details as { sysex?: boolean }).sysex === true
-    callback(permission === 'midi' && !sysex && isOwnOrigin(origin))
+    callback(MIDI_PERMISSIONS.has(permission) && isOwnOrigin(origin))
   })
   ses.setPermissionCheckHandler((_wc, permission, requestingOrigin) => {
-    return permission === 'midi' && isOwnOrigin(requestingOrigin)
+    return MIDI_PERMISSIONS.has(permission) && isOwnOrigin(requestingOrigin)
   })
 }
 
@@ -60,10 +94,12 @@ function createWindow(): void {
   })
 
   if (DEV_URL) win.loadURL(DEV_URL)
-  else win.loadFile(join(__dirname, '../renderer/index.html'))
+  else win.loadURL(`${APP_ORIGIN}/index.html`)
 }
 
 app.whenReady().then(() => {
+  registerAppProtocol()
+  registerStoreIpc()
   installPermissionHandlers()
   createWindow()
   app.on('activate', () => {
