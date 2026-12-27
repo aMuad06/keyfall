@@ -679,13 +679,51 @@
     },
     {
       "op": "flag",
+      "id": "cadenza-8va-e",
       "measure": 36,
-      "note": "Cadenza run (m. 36·1): the second group of the right-hand arpeggio was read as E5 then E#5 to match the first group (B C# E E#); no natural is printed. Confirm against the score."
+      "note": "Cadenza run (m. 36·1): the first note under the 8va bracket is written E5 with no accidental, after a printed E♯5 earlier in the bar.",
+      "reading": "E♮ (sounds E6 F6 B6 C♯7): repeats the shape of the group below it (E E♯ B C♯), and the next E5 carries its own printed ♯, which would be redundant if the sharp had carried.",
+      "uncertain": "By the strict rule an accidental carries to the end of the bar, which would make it E♯ (sounds F6 F6 B6 C♯7, a repeated note).",
+      "alternative": {
+        "description": "E♯ by strict accidental carry (sounds F6, a repeated F6)",
+        "ops": [
+          {
+            "op": "change",
+            "measure": 36,
+            "beat": 10.5,
+            "midi": 88,
+            "hand": "R",
+            "set": {
+              "midi": 89
+            },
+            "reason": "Accidental carried from the printed E♯5 earlier in the bar."
+          }
+        ]
+      }
     },
     {
       "op": "flag",
+      "id": "final-chord-f",
       "measure": 46,
-      "note": "Final chord (m. 38·2): read as D F A D (no sharp printed on the F). Confirm against the score."
+      "note": "Final chord (m. 38·2): D F A D in the right hand over octave Ds.",
+      "reading": "F♮, a D minor chord. The cadenza has no key signature and no sharp is printed on the F.",
+      "uncertain": "The piece is in A major, and the bars before it spell an A major arpeggio, so a D major chord (F♯) would also fit the harmony. Only the print can settle it.",
+      "alternative": {
+        "description": "F♯ (a D major chord)",
+        "ops": [
+          {
+            "op": "change",
+            "measure": 46,
+            "beat": 1,
+            "midi": 89,
+            "hand": "R",
+            "set": {
+              "midi": 90
+            },
+            "reason": "Read the final chord as D major."
+          }
+        ]
+      }
     }
   ]
 }

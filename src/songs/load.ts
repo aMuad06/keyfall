@@ -1,4 +1,4 @@
-import { applyCorrections, type AppliedOp, type Corrections } from './corrections'
+import { applyCorrections, type AppliedOp, type Corrections, type FlagChoice } from './corrections'
 import { parseMusicXml } from './musicxml'
 import { parseMidi } from './midi'
 import type { SongMeta } from './library'
@@ -7,7 +7,12 @@ import type { Song } from './types'
 export type MeasureBox = { index: number; page: number; system: number; x0: number; x1: number; y0: number; y1: number }
 export type Layout = { pages: { file: string; width: number; height: number }[]; measures: MeasureBox[] }
 export type ReviewStatus = 'ok' | 'issue'
-export type Review = { measures: Record<number, { status: ReviewStatus; note?: string }>; approvedAt?: string }
+export type Review = {
+  measures: Record<number, { status: ReviewStatus; note?: string }>
+  /** Decisions from the Review queue, by flag id. */
+  flags?: Record<string, FlagChoice>
+  approvedAt?: string
+}
 
 /** Import settings that change how the source is read (MIDI: where to split the hands). */
 export type ImportSettings = { splitAt?: number }
@@ -86,7 +91,7 @@ export function buildSong(src: SongSource): { song: Song; results: AppliedOp[] }
   // The title and composer typed in Score Check win over what the file says.
   if (src.meta?.title) parsed.title = src.meta.title
   if (src.meta?.composer) parsed.composer = src.meta.composer
-  return applyCorrections(parsed, src.corrections)
+  return applyCorrections(parsed, src.corrections, src.review.flags)
 }
 
 export { beatToSeconds, bpmAt } from './tempo'

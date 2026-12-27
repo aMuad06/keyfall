@@ -9,12 +9,13 @@ import { refreshLibrary, saveMeta, selectSong, useLibrary } from '@/songs/librar
 import { invalidateLearning } from '@/store/learning'
 import { noteName } from '@/game/keyboard-layout'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import type { AppliedOp } from '@/songs/corrections'
+import { flagId, type AppliedOp, type FlagChoice, type FlagOp } from '@/songs/corrections'
 import type { Song } from '@/songs/types'
 import { navigate, piano } from '../runtime'
 import { OsmdPane } from './OsmdPane'
 import { PagePane } from './PagePane'
 import { MeasureRoll } from './MeasureRoll'
+import { ReviewQueue } from './ReviewQueue'
 import { measureLabel } from '@/songs/measures'
 
 type Loaded = { src: SongSource; song: Song; results: AppliedOp[]; displayXml: string }
@@ -22,15 +23,17 @@ type Loaded = { src: SongSource; song: Song; results: AppliedOp[]; displayXml: s
 /**
  * Review screen for every song: the printed page (left, when the import was a PDF) against the
  * engraving (MusicXML) and the chart Keyfall will actually play, one measure at a time. An
- * import reaches the library only after "Looks right" here; the bundled song needs every
- * measure checked and every flag resolved.
+ * import reaches the library only after "Looks right" here. A song with flagged readings
+ * opens on the Review queue, which walks just those measures; approval needs every flag
+ * decided (marking each measure stays available but optional).
  */
 export function ScoreCheck({ songId }: { songId: string }) {
   const [data, setData] = useState<Loaded | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState(1)
   const [review, setReview] = useState<Review>({ measures: {} })
-  const [playing, setPlaying] = useState(false)
+  const [playing, setPlaying] = useState<false | 'reading' | 'alternative'>(false)
+  const [queueIndex, setQueueIndex] = useState(0)
   const stopTimer = useRef<number | null>(null)
 
   useEffect(() => {
@@ -51,11 +54,10 @@ export function ScoreCheck({ songId }: { songId: string }) {
     (m: number) => data?.results.filter((r) => ('measure' in r.op && r.op.measure === m) || (r.op.op === 'clear' && m >= r.op.from && m <= r.op.to)) ?? [],
     [data],
   )
-  const flagged = useMemo(() => {
-    const s = new Set<number>()
-    for (const r of data?.results ?? []) if (r.op.op === 'flag') s.add(r.op.measure)
-    return s
-  }, [data])
+  const flags = useMemo(() => (data?.src.corrections.ops.filter((o) => o.op === 'flag') ?? []) as FlagOp[], [data])
+  const flagged = useMemo(() => new Set(flags.map((f) => f.measure)), [flags])
+  const choices = useMemo(() => review.flags ?? {}, [review])
+  const undecided = flags.filter((f) => !choices[flagId(f)]).length
   const failed = data?.results.filter((r) => !r.ok) ?? []
   const reviewed = Object.values(review.measures).filter((m) => m.status === 'ok').length
 
@@ -86,8 +88,9 @@ export function ScoreCheck({ songId }: { songId: string }) {
   }, [])
 
   const play = useCallback(
-    async (fromMeasure: number, toMeasure: number) => {
-      if (!song) return
+    async (fromMeasure: number, toMeasure: number, chart: Song | undefined = song, as: 'reading' | 'alternative' = 'reading') => {
+      if (!chart) return
+      const song = chart
       stop()
       await resumeAudio()
       const start = song.measures[fromMeasure - 1].startBeat
@@ -101,21 +104,66 @@ export function ScoreCheck({ songId }: { songId: string }) {
         const dur = beatToSeconds(song, n.startBeat + n.durationBeats) - beatToSeconds(song, n.startBeat)
         piano.playAt(n.midi, n.velocityHint ?? 72, when, Math.max(0.05, dur))
       }
-      setPlaying(true)
+      setPlaying(as)
       stopTimer.current = window.setTimeout(() => setPlaying(false), (beatToSeconds(song, end) - offset + 0.6) * 1000)
     },
     [song, stop],
   )
 
-  // Keyboard: ←/→ measures, Space plays the measure, Enter marks it right, I flags an issue.
+  useEffect(() => stop, [stop])
+
+  /** Record a Review-queue decision and rebuild the chart with it (an approved chart must be re-approved). */
+  const decide = useCallback(
+    (flag: FlagOp, choice: FlagChoice) => {
+      if (!data) return
+      const id = flagId(flag)
+      const changed = choices[id] !== choice
+      const next: Review = { ...review, flags: { ...choices, [id]: choice }, ...(changed ? { approvedAt: undefined } : {}) }
+      saveReview(next)
+      const src = { ...data.src, review: next }
+      setData({ ...data, src, ...buildSong(src) })
+      invalidateLearning(songId)
+      if (changed && review.approvedAt) refreshLibrary()
+      const nextOpen = flags.findIndex((f, i) => i > queueIndex && !next.flags![flagId(f)])
+      if (nextOpen >= 0) setQueueIndex(nextOpen)
+    },
+    [data, review, choices, saveReview, songId, flags, queueIndex],
+  )
+
+  const playFlag = useCallback(
+    (flag: FlagOp, which: 'reading' | 'alternative') => {
+      if (!data) return
+      const choice: FlagChoice = which === 'alternative' ? 'alternative' : 'approved'
+      const chart = buildSong({ ...data.src, review: { ...review, flags: { ...choices, [flagId(flag)]: choice } } }).song
+      play(flag.measure, flag.measure, chart, which)
+    },
+    [data, review, choices, play],
+  )
+
+  // The queue follows the selected flag's measure in the page and engraving panes.
+  const queueFlag = flags[queueIndex]
+  useEffect(() => {
+    if (queueFlag) setSelected(queueFlag.measure)
+  }, [queueFlag])
+
+  // Keyboard: ←/→ measures, Space plays the measure (or the flag's reading), Enter marks it right,
+  // I flags an issue; in the Review queue A approves, U uses the alternative, O plays it.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.closest?.('textarea, input')) return
+      const k = e.key.toLowerCase()
+      if (queueFlag && (k === 'a' || k === 'u' || k === 'o')) {
+        if (k === 'a') decide(queueFlag, 'approved')
+        else if (k === 'u' && queueFlag.alternative) decide(queueFlag, 'alternative')
+        else if (k === 'o' && queueFlag.alternative) playFlag(queueFlag, 'alternative')
+        return
+      }
       if (e.key === 'ArrowRight') setSelected((s) => Math.min(count, s + 1))
       else if (e.key === 'ArrowLeft') setSelected((s) => Math.max(1, s - 1))
       else if (e.key === ' ') {
         e.preventDefault()
         if (playing) stop()
+        else if (queueFlag && queueFlag.measure === selected) playFlag(queueFlag, 'reading')
         else play(selected, selected)
       } else if (e.key === 'Enter') mark('ok')
       else if (e.key.toLowerCase() === 'i') {
@@ -126,9 +174,7 @@ export function ScoreCheck({ songId }: { songId: string }) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [count, selected, playing, play, stop, mark])
-
-  useEffect(() => stop, [stop])
+  }, [count, selected, playing, play, stop, mark, queueFlag, decide, playFlag])
 
   const entry = useLibrary((s) => s.entries.find((e) => e.id === songId))
   const builtIn = entry?.builtIn ?? true
@@ -168,9 +214,8 @@ export function ScoreCheck({ songId }: { songId: string }) {
   if (!data || !song || !measure) return <p className="m-auto text-muted-foreground">Loading score…</p>
 
   const status = review.measures[selected]?.status
-  const allOk = reviewed === count
-  // Imports: one "looks right" once nothing is flagged; the bundled song: every measure too.
-  const canApprove = failed.length === 0 && flagged.size === 0 && (builtIn ? allOk : true)
+  // Approval: every correction applied and every flag decided in the Review queue.
+  const canApprove = failed.length === 0 && undecided === 0
   const hands = data.src.midi ? midiHandSource(data.src.midi) : null
   const hasPages = !!data.src.layout
 
@@ -222,7 +267,7 @@ export function ScoreCheck({ songId }: { songId: string }) {
               size="sm"
               disabled={!canApprove}
               onClick={approve}
-              title={canApprove ? '' : builtIn ? 'Review every measure and resolve flags first' : 'Resolve the flagged measures first'}
+              title={canApprove ? '' : failed.length ? 'A correction failed to apply' : 'Decide every flag in the Review queue first'}
             >
               <Check /> Looks right{builtIn ? ': approve chart' : ''}
             </Button>
@@ -287,6 +332,23 @@ export function ScoreCheck({ songId }: { songId: string }) {
                 )}
               </div>
             </div>
+
+            {flags.length > 0 && (
+              <ReviewQueue
+                flags={flags}
+                choices={choices}
+                index={queueIndex}
+                onIndex={setQueueIndex}
+                labelFor={(i) => measureLabel(song, i)}
+                playing={playing}
+                onPlay={playFlag}
+                onStop={stop}
+                onDecide={decide}
+                approved={!!review.approvedAt}
+                canApprove={canApprove}
+                onApprove={approve}
+              />
+            )}
 
             <MeasureRoll song={song} measure={measure} />
 

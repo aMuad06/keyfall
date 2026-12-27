@@ -40,6 +40,7 @@ import {
 } from '@/store/learning'
 import { useDevice } from '@/store/device'
 import { navigate } from '../runtime'
+import { openScoreCheck } from '@/songs/library'
 import { ScoreCrop } from './ScoreCrop'
 
 const GROUPS = ['Listen', 'RH', 'LH', 'Together', 'Memory'] as const
@@ -107,7 +108,20 @@ export function LearningPathScreen({ songId }: { songId: string }) {
       {/* Song intro */}
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight">{song.title}</h1>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="font-display text-2xl font-semibold tracking-tight">{song.title}</h1>
+            {source && !source.review.approvedAt && (
+              <button
+                type="button"
+                data-testid="chart-unapproved"
+                onClick={() => (openScoreCheck(source.id), navigate('score-check'))}
+                title="Everything works now. Approving the chart in Score Check confirms the notes against the printed score."
+                className="rounded-full border border-secondary bg-secondary/40 px-2.5 py-0.5 text-[12px] font-medium text-secondary-foreground hover:bg-secondary/70"
+              >
+                Chart not yet approved
+              </button>
+            )}
+          </div>
           <p className="text-[15px] text-muted-foreground">
             {[
               song.composer,

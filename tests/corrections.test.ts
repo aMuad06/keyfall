@@ -113,3 +113,41 @@ describe('cadenza ops', () => {
     expect(song.notes).toHaveLength(4)
   })
 })
+
+describe('flags and the Review queue', () => {
+  const flag = {
+    op: 'flag' as const, id: 'x', measure: 3, note: 'E or F?', reading: 'E', uncertain: 'no accidental',
+    alternative: { description: 'F', ops: [{ op: 'change' as const, measure: 3, beat: 1, midi: 76, set: { midi: 77 } }] },
+  }
+  it('a flag changes nothing until its alternative is chosen', () => {
+    const c: Corrections = { version: 1, ops: [flag] }
+    expect(applyCorrections(base(), c).song.notes.at(-1)!.midi).toBe(76)
+    expect(applyCorrections(base(), c, { x: 'approved' }).song.notes.at(-1)!.midi).toBe(76)
+    const alt = applyCorrections(base(), c, { x: 'alternative' })
+    expect(alt.song.notes.at(-1)!.midi).toBe(77)
+    expect(alt.results.every((r) => r.ok)).toBe(true)
+  })
+  it('flags without an id are keyed by measure', async () => {
+    const { flagId } = await import('@/songs/corrections')
+    expect(flagId({ op: 'flag', measure: 46, note: '' })).toBe('m46')
+    expect(flagId(flag)).toBe('x')
+  })
+  it("the bundled song's alternatives each change exactly one note", async () => {
+    const { readFileSync } = await import('node:fs')
+    const { parseMusicXml } = await import('@/songs/musicxml')
+    const dir = `${__dirname}/../assets/songs/mia-sebastian`
+    const corr: Corrections = JSON.parse(readFileSync(`${dir}/corrections.json`, 'utf8'))
+    const parsed = parseMusicXml(readFileSync(`${dir}/parsed.musicxml`, 'utf8'), { id: 'm', sourceFile: 'source.pdf', sourceKind: 'pdf', ignoreOctaveShifts: corr.parse?.ignoreOctaveShifts })
+    const flags = corr.ops.filter((o) => o.op === 'flag')
+    expect(flags.map((f) => f.op === 'flag' && f.id)).toEqual(['cadenza-8va-e', 'final-chord-f'])
+    const keep = applyCorrections(parsed, corr).song.notes
+    for (const f of flags) {
+      if (f.op !== 'flag') continue
+      const alt = applyCorrections(parsed, corr, { [f.id!]: 'alternative' })
+      expect(alt.results.every((r) => r.ok)).toBe(true)
+      const diff = alt.song.notes.filter((n, i) => n.midi !== keep[i].midi)
+      expect(diff).toHaveLength(1)
+      expect(diff[0].measure).toBe(f.measure)
+    }
+  })
+})

@@ -44,8 +44,33 @@ export type CorrectionOp =
       notes: string[]
       reason?: string
     } & Pos)
-  /** A note for the reviewer; changes nothing. Shown on the measure in Score Check. */
-  | { op: 'flag'; measure: number; note: string }
+  /**
+   * A doubtful reading for the reviewer; changes nothing by itself. Shown on the measure in
+   * Score Check and walked by the Review queue, which can switch to `alternative` (its ops
+   * then apply right here, as if written in place).
+   */
+  | FlagOp
+
+export type FlagOp = {
+  op: 'flag'
+  /** Stable key for the reviewer's decision (review.json); defaults to "m<measure>". */
+  id?: string
+  measure: number
+  note: string
+  /** The reading the chart uses, and why it's uncertain. */
+  reading?: string
+  uncertain?: string
+  alternative?: { description: string; ops: CorrectionOp[] }
+}
+/** The reviewer's decision on a flag: keep the chart's reading or switch to the alternative. */
+export type FlagChoice = 'approved' | 'alternative'
+
+export const flagId = (f: FlagOp) => f.id ?? `m${f.measure}`
+
+/** The op list with each flag followed by its alternative's ops when the reviewer chose it. */
+export function expandFlags(ops: CorrectionOp[], choices: Record<string, FlagChoice> = {}): CorrectionOp[] {
+  return ops.flatMap((op) => (op.op === 'flag' && op.alternative && choices[flagId(op)] === 'alternative' ? [op, ...op.alternative.ops] : [op]))
+}
 
 export type Corrections = {
   version: 1
@@ -61,7 +86,11 @@ export type AppliedOp = { op: CorrectionOp; ok: boolean; message?: string }
 
 const EPS = 1e-3
 
-export function applyCorrections(input: Song, c: Corrections): { song: Song; results: AppliedOp[] } {
+export function applyCorrections(
+  input: Song,
+  c: Corrections,
+  choices: Record<string, FlagChoice> = {},
+): { song: Song; results: AppliedOp[] } {
   const song: Song = structuredClone(input)
   const results: AppliedOp[] = []
   let added = 0
@@ -102,7 +131,7 @@ export function applyCorrections(input: Song, c: Corrections): { song: Song; res
     return m ? m.index : 1
   }
 
-  for (const op of c.ops) {
+  for (const op of expandFlags(c.ops, choices)) {
     switch (op.op) {
       case 'remove': {
         const f = findNote(op)
