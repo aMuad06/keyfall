@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 380" width="540" height="380">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbf8f1"/>
+      <stop offset="1" stop-color="#efe9dc"/>
+    </linearGradient>
+    <marker id="head" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#e0a12f"/>
+    </marker>
+  </defs>
+  <rect width="540" height="380" fill="url(#bg)"/>
+  <rect x="0" y="300" width="540" height="1" fill="#14182f" opacity="0.08"/>
+  <text x="270" y="64" text-anchor="middle" font-family="-apple-system, 'SF Pro Display', 'Helvetica Neue', sans-serif" font-size="20" font-weight="600" fill="#14182f">Install Keyfall</text>
+  <text x="270" y="90" text-anchor="middle" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif" font-size="13" fill="#5b5f7a">Drag the icon onto the Applications folder</text>
+  <!-- icon sits at (140, 190), Applications at (400, 190): placed by electron-builder's dmg.contents -->
+  <path d="M210 190 H326" stroke="#e0a12f" stroke-width="4" stroke-linecap="round" marker-end="url(#head)" opacity="0.9"/>
+  <text x="270" y="340" text-anchor="middle" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif" font-size="11" fill="#8a8ca0">Falling-notes piano practice for the Nektar Impact GX49</text>
+</svg>

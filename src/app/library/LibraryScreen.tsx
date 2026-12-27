@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { deleteSong, displayTitle, importSong, isPlayable, openScoreCheck, refreshLibrary, selectSong, useLibrary, type LibraryEntry, type SongKind } from '@/songs/library'
 import { setActiveStep } from '@/store/learning'
 import { navigate } from '../runtime'
+import { Logo } from '@/components/Logo'
 
 const KIND: Record<SongKind, { label: string; icon: typeof FileText }> = {
   pdf: { label: 'PDF', icon: FileText },
@@ -65,6 +66,16 @@ export function LibraryScreen() {
           ))}
         </div>
       </section>
+
+      {review.length === 0 && ready.length <= 1 && !importing && (
+        <section className="flex items-center gap-4 rounded-xl border border-dashed p-6 text-muted-foreground">
+          <Logo size={36} className="opacity-80" />
+          <p className="text-[15px]">
+            No imported scores yet. Import a PDF, MusicXML or MIDI file to practise more than Mia &amp; Sebastian's Theme: Keyfall opens it in Score Check so you
+            can confirm the notes first.
+          </p>
+        </section>
+      )}
 
       {review.length > 0 && (
         <section className="flex flex-col gap-3">

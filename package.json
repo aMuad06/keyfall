@@ -1,6 +1,6 @@
 {
   "name": "keyfall",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Falling-notes piano trainer for macOS",
   "main": "out/main/index.js",
   "scripts": {
@@ -58,7 +58,8 @@
       "out/**",
       "package.json",
       "!out/renderer/songs/*/omr/**",
-      "!node_modules/**"
+      "!node_modules/**",
+      "!out/renderer/brand/dmg-background.svg"
     ],
     "extraResources": [
       {
@@ -83,11 +84,36 @@
       ],
       "hardenedRuntime": false,
       "darkModeSupport": true,
-      "minimumSystemVersion": "12.0"
+      "minimumSystemVersion": "12.0",
+      "extendInfo": {
+        "NSHumanReadableCopyright": "\u00a9 2026 Keyfall"
+      },
+      "notarize": false
     },
     "dmg": {
-      "title": "Keyfall ${version}"
+      "title": "Keyfall ${version}",
+      "background": "build/background.png",
+      "icon": "build/icon.icns",
+      "iconSize": 112,
+      "window": {
+        "width": 540,
+        "height": 380
+      },
+      "contents": [
+        {
+          "x": 140,
+          "y": 190,
+          "type": "file"
+        },
+        {
+          "x": 400,
+          "y": 190,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
     },
-    "npmRebuild": false
+    "npmRebuild": false,
+    "copyright": "\u00a9 2026 Keyfall"
   }
 }

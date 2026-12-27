@@ -19,6 +19,7 @@ import { navigate, toggleOverlay } from './runtime'
 import { LibraryScreen } from './library/LibraryScreen'
 import { SettingsScreen } from './SettingsScreen'
 import { openScoreCheck, useLibrary } from '@/songs/library'
+import { Logo } from '@/components/Logo'
 
 const DEV = import.meta.env.DEV
 
@@ -93,7 +94,9 @@ function StatusBar() {
 
   return (
     <header className="drag-region flex h-12 shrink-0 items-center justify-between border-b pl-24 pr-3">
-      <span className="font-display text-[15px] font-semibold tracking-tight">Keyfall</span>
+      <span className="flex items-center gap-2 font-display text-[15px] font-semibold tracking-tight">
+        <Logo size={18} /> Keyfall
+      </span>
       <div className="no-drag flex items-center gap-4 text-sm">
         <span className={pedal ? 'text-primary' : 'text-muted-foreground/60'} title="Sustain pedal">
           Pedal

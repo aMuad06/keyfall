@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { saveSetting } from '@/store/persist'
 import { navigate } from './runtime'
+import { Logo } from '@/components/Logo'
 
 /** Shown once on first launch: how to sit, then on to range and latency calibration. */
 export function SetupScreen() {
@@ -11,6 +12,9 @@ export function SetupScreen() {
   return (
     <div className="m-auto flex w-full max-w-4xl flex-col gap-6">
       <div>
+        <div className="mb-4 flex items-center gap-3 text-muted-foreground">
+          <Logo size={40} /> <span className="font-display text-lg font-semibold text-foreground">Welcome to Keyfall</span>
+        </div>
         <h1 className="font-display text-3xl font-semibold">Set up your desk</h1>
         <p className="mt-1 text-muted-foreground">Keyfall works best when the screen keyboard lines up with the real one.</p>
       </div>

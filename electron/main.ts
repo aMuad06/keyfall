@@ -102,7 +102,16 @@ function createWindow(): void {
   else win.loadURL(`${APP_ORIGIN}/index.html`)
 }
 
+app.setAboutPanelOptions({
+  applicationName: 'Keyfall',
+  applicationVersion: app.getVersion(),
+  copyright: '© 2026 Keyfall',
+  credits: 'Falling-notes piano practice for the Nektar Impact GX49. Piano samples: Salamander Grand Piano (CC BY 3.0).',
+})
+
 app.whenReady().then(() => {
+  // Packaged builds take the icon from the app bundle; in development, show it in the Dock too.
+  if (DEV_URL && process.platform === 'darwin') app.dock?.setIcon(join(__dirname, '../../build/icon.png'))
   registerAppProtocol()
   prepareData()
   registerStoreIpc()

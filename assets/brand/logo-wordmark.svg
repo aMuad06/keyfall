@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 360" width="1240" height="360">
+  <title>Keyfall</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1f3d"/><stop offset="1" stop-color="#0b0d1a"/></linearGradient>
+  </defs>
+  <g transform="translate(20 20) scale(0.3125)">
+    <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+    <rect x="402" y="244" width="220" height="326" rx="34" fill="#f2b544"/>
+    <rect x="200" y="596" width="624" height="12" rx="6" fill="#ffd98a"/>
+    <path d="M392 636h240v232a30 30 0 0 1-30 30H422a30 30 0 0 1-30-30z" fill="#f6f2e8"/>
+  </g>
+  <text x="350" y="228" font-family="-apple-system, 'SF Pro Display', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="150" font-weight="600" letter-spacing="-3" fill="#0f1226">Keyfall</text>
+</svg>
