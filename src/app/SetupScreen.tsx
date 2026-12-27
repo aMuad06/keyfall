@@ -43,7 +43,7 @@ function SetupIllustration() {
   const keys = Array.from({ length: 29 }, (_, i) => i)
   const black = [0, 1, 3, 4, 5]
   return (
-    <svg viewBox="0 0 800 300" className="w-full rounded-xl border bg-[#0b0d18]" role="img" aria-label="Monitor centred behind the keyboard at eye level, pedal plugged into the keyboard">
+    <svg viewBox="0 0 800 300" className="w-full rounded-xl border bg-highway" role="img" aria-label="Monitor centred behind the keyboard at eye level, pedal plugged into the keyboard">
       {/* monitor */}
       <rect x="190" y="20" width="420" height="190" rx="10" fill="#151829" stroke="#3a3f5c" strokeWidth="3" />
       <rect x="205" y="35" width="390" height="160" rx="4" fill="#0b0d18" />

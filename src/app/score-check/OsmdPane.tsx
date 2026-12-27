@@ -1,3 +1,4 @@
+import { P } from '@/theme/palette'
 import { useEffect, useRef, useState } from 'react'
 import { OpenSheetMusicDisplay } from 'opensheetmusicdisplay'
 
@@ -27,7 +28,7 @@ export function OsmdPane({ xml, measure }: { xml: string; measure: number }) {
       .then(() => {
         if (cancelled) return
         o.render()
-        o.cursor.CursorOptions = { ...o.cursor.CursorOptions, color: '#f2b544', alpha: 0.45 }
+        o.cursor.CursorOptions = { ...o.cursor.CursorOptions, color: P.primary, alpha: 0.45 }
         o.cursor.show()
         setReady(true)
       })

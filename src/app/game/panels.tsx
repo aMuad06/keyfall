@@ -34,7 +34,7 @@ function OctaveCheck({ chart, deviceSetting }: { chart: Chart; deviceSetting: nu
   const first = chart.zones[0]
   const ok = deviceSetting === first.setting
   return (
-    <div className="mt-4 rounded-lg border border-white/10 bg-white/[0.03] px-4 py-3 text-[13px]">
+    <div className="mt-4 rounded-lg border border-ink/10 bg-ink/[0.03] px-4 py-3 text-[13px]">
       <div className="flex items-center gap-2">
         <span className={`size-2 rounded-full ${ok ? 'bg-success' : 'bg-primary'}`} />
         <span className="font-medium text-foreground">
@@ -76,7 +76,7 @@ export function PreRunCard(props: { step: Step; chart: Chart; paused: boolean; d
   }, [paused, props])
   return (
     <div className="absolute inset-x-0 top-11 bottom-[24%] overflow-y-auto">
-      <div className="mx-auto my-6 w-[min(640px,92%)] rounded-xl border border-white/10 bg-[#121526]/95 p-6 shadow-2xl backdrop-blur">
+      <div className="mx-auto my-6 w-[min(640px,92%)] rounded-xl border border-ink/10 bg-popover/95 p-6 shadow-2xl backdrop-blur">
         {session && block && <div className="mb-1 text-[12px] font-medium uppercase tracking-wide text-primary/80">Session · {block.label}</div>}
         <h2 className="font-display text-xl font-semibold">{step.title}</h2>
         <p className="mt-2 text-[15px] leading-relaxed text-foreground/90">{step.instruction}</p>
@@ -152,7 +152,7 @@ export function StepResultOverlay({ onAgain, onNext }: { onAgain: () => void; on
   if (!last) return null
   return (
     <div className="absolute inset-x-0 top-11 bottom-[24%] grid place-items-center">
-      <div className="w-[460px] rounded-xl border border-white/10 bg-[#121526]/95 p-6 shadow-2xl backdrop-blur">
+      <div className="w-[460px] rounded-xl border border-ink/10 bg-popover/95 p-6 shadow-2xl backdrop-blur">
         <StageBanner result={last.result} />
         <div className="mt-5 flex gap-2">
           {passed ? (
@@ -190,7 +190,7 @@ export function StageBanner({ result }: { result: { tone: string; headline: stri
       ? 'border-success/40 bg-success/10 text-success'
       : result.tone === 'up'
         ? 'border-primary/40 bg-primary/10 text-primary'
-        : 'border-white/10 bg-white/[0.04] text-foreground'
+        : 'border-ink/10 bg-ink/[0.04] text-foreground'
   return (
     <div className={`rounded-lg border px-4 py-3 ${tone} ${result.tone === 'pass' ? 'animate-in fade-in zoom-in-95 duration-300' : ''}`}>
       <div className="font-display text-lg font-semibold">{result.headline}</div>
@@ -202,7 +202,7 @@ export function StageBanner({ result }: { result: { tone: string; headline: stri
 export function Overlay({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
   return (
     <div className="absolute inset-x-0 top-11 bottom-[24%] grid place-items-center">
-      <div className="w-[440px] rounded-xl border border-white/10 bg-[#121526]/95 p-6 shadow-2xl backdrop-blur">
+      <div className="w-[440px] rounded-xl border border-ink/10 bg-popover/95 p-6 shadow-2xl backdrop-blur">
         <h2 className="font-display text-xl font-semibold">{title}</h2>
         <p className="mt-2 text-[15px] text-muted-foreground">{body}</p>
         <div className="mt-5 flex gap-2">{children}</div>
@@ -232,7 +232,7 @@ export function SetupPanel(props: {
   const seconds = Math.round((chart.endMs % 60000) / 1000)
   return (
     <div className="absolute inset-x-0 top-11 bottom-[24%] overflow-y-auto">
-      <div className="mx-auto my-6 w-[min(720px,92%)] rounded-xl border border-white/10 bg-[#121526]/95 p-6 shadow-2xl backdrop-blur">
+      <div className="mx-auto my-6 w-[min(720px,92%)] rounded-xl border border-ink/10 bg-popover/95 p-6 shadow-2xl backdrop-blur">
         <div className="flex items-start justify-between gap-4">
           <div>
             <div className="mb-1 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">Free Practice</div>

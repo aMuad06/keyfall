@@ -2,8 +2,13 @@ import { drawKeyboard, type KeyboardStyle, type KeyHighlight, type LabelMode } f
 import { isBlack, laneAt, noteName, tileRect, type Stage } from './keyboard-layout'
 import { zoneAt, type ChartNote } from './chart'
 import { pressInstruction, settingLabel } from '@/songs/zones'
-import { HAND_COLORS, WRONG_COLOR, type GameSession } from './session'
+import type { GameSession } from './session'
+import { HAND, P, withAlpha } from '@/theme/palette'
 import type { JudgmentKind } from './judge'
+import { motionReduced, useSettings } from '@/store/settings'
+
+/** The start tile's slow pulse, 0..1; held steady when motion is reduced. */
+const breathe = () => (motionReduced() ? 0.6 : Math.sin(performance.now() / 180) ** 2)
 
 export type StageView = {
   session: GameSession
@@ -23,24 +28,13 @@ export type StageView = {
   style: KeyboardStyle
 }
 
-const OUT_OF_RANGE = '#8f86b3'
-const MISSED = '#5b6070'
 const LABEL_TEXT: Record<JudgmentKind, string> = { perfect: 'Perfect', great: 'Great', good: 'Good', miss: 'Miss', wrong: 'Wrong' }
-const LABEL_COLOR: Record<JudgmentKind, string> = { perfect: '#f2b544', great: '#9fd8f5', good: '#c9c9d6', miss: '#8b8fa3', wrong: '#ff6b75' }
 const TAP_FADE_MS = 120
 const LABEL_MS = 300
 const GHOST_MS = 320
 const FLASH_MS = 160
 
-type RGB = [number, number, number]
-const rgb = (hex: string): RGB => {
-  const n = parseInt(hex.slice(1), 16)
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-}
-const rgba = (hex: string, a: number) => {
-  const [r, g, b] = rgb(hex)
-  return `rgba(${r},${g},${b},${a})`
-}
+const rgba = withAlpha
 
 /**
  * Draws one frame of the game: highway, tiles, strike line, keyboard and the GX49-style
@@ -57,21 +51,21 @@ export function drawStage(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
   ctx.clearRect(0, 0, W, H)
 
   // --- highway background and lanes ---
-  ctx.fillStyle = '#0b0d18'
+  ctx.fillStyle = P.highway
   ctx.fillRect(0, 0, W, strikeY)
   for (const k of stage.keys) {
     if (k.black) continue
-    ctx.fillStyle = 'rgba(255,255,255,0.025)'
+    ctx.fillStyle = P.ink(P.dark ? 0.025 : 0.035)
     ctx.fillRect(k.x + 1, 0, k.w - 2, strikeY)
   }
   for (const k of stage.keys) {
     if (!k.black) continue
-    ctx.fillStyle = 'rgba(0,0,0,0.38)'
+    ctx.fillStyle = P.shade(P.dark ? 0.38 : 0.06)
     ctx.fillRect(k.x, 0, k.w, strikeY)
   }
   for (const k of stage.keys) {
     if (k.midi % 12 !== 0) continue
-    ctx.fillStyle = 'rgba(255,255,255,0.09)'
+    ctx.fillStyle = P.ink(0.09)
     ctx.fillRect(Math.round(k.x), 0, 1, strikeY)
   }
 
@@ -80,7 +74,7 @@ export function drawStage(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
   for (const t of chart.beats) {
     const y = yAt(t)
     if (y < 0 || y > strikeY) continue
-    ctx.fillStyle = 'rgba(255,255,255,0.05)'
+    ctx.fillStyle = P.ink(0.05)
     ctx.fillRect(stage.keysX, Math.round(y), stage.keysW, 1)
   }
   ctx.font = '600 12px -apple-system, sans-serif'
@@ -89,9 +83,9 @@ export function drawStage(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
   for (const b of chart.bars) {
     const y = yAt(b.t)
     if (y < -20 || y > strikeY) continue
-    ctx.fillStyle = 'rgba(255,255,255,0.16)'
+    ctx.fillStyle = P.ink(0.16)
     ctx.fillRect(stage.keysX, Math.round(y), stage.keysW, 1.5)
-    ctx.fillStyle = 'rgba(220,222,235,0.55)'
+    ctx.fillStyle = P.ink(0.55)
     ctx.fillText(b.label, stage.keysX - 8, y)
   }
 
@@ -100,7 +94,7 @@ export function drawStage(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
     const z = chart.zones[zi]
     const y = yAt(z.start)
     if (y < -20 || y > strikeY) continue
-    ctx.strokeStyle = 'rgba(242,181,68,0.75)'
+    ctx.strokeStyle = rgba(P.hitLine, 0.75)
     ctx.setLineDash([6, 5])
     ctx.lineWidth = 1.5
     ctx.beginPath()
@@ -111,20 +105,20 @@ export function drawStage(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
     ctx.font = '700 11px -apple-system, sans-serif'
     ctx.textAlign = 'left'
     ctx.textBaseline = 'bottom'
-    ctx.fillStyle = 'rgba(242,181,68,0.95)'
+    ctx.fillStyle = rgba(P.hitLine, 0.95)
     const d = z.setting - chart.zones[zi - 1].setting
     ctx.fillText(`${settingLabel(z.setting)} here  (octave ${d > 0 ? '+' : '−'}${Math.abs(d) > 1 ? ` ×${Math.abs(d)}` : ''})`, stage.keysX + 8, y - 3)
   }
 
   // --- pedal lane ---
   const pl = stage.pedal
-  ctx.fillStyle = '#0e1120'
+  ctx.fillStyle = P.shade(P.dark ? 0.25 : 0.04)
   ctx.fillRect(pl.x, 0, pl.w, strikeY)
   for (const p of chart.pedal) {
     const y0 = yAt(p.end)
     const y1 = Math.min(strikeY, yAt(p.start))
     if (y1 < 0 || y0 > strikeY) continue
-    ctx.fillStyle = 'rgba(242,181,68,0.35)'
+    ctx.fillStyle = rgba(P.hitLine, 0.35)
     ctx.beginPath()
     ctx.roundRect(pl.x + 3, Math.max(0, y0), pl.w - 6, y1 - Math.max(0, y0), 3)
     ctx.fill()
@@ -139,8 +133,8 @@ export function drawStage(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
 
   // --- strike line ---
   const glow = ctx.createLinearGradient(0, strikeY - 18, 0, strikeY)
-  glow.addColorStop(0, 'rgba(242,181,68,0)')
-  glow.addColorStop(1, 'rgba(242,181,68,0.22)')
+  glow.addColorStop(0, rgba(P.hitLine, 0))
+  glow.addColorStop(1, rgba(P.hitLine, 0.22))
   ctx.fillStyle = glow
   ctx.fillRect(stage.keysX, strikeY - 18, stage.keysW, 18)
 
@@ -151,7 +145,7 @@ export function drawStage(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
     const k = stage.byMidi.get(g.midi)
     if (!k) continue
     const a = session.phase === 'playing' ? 1 - (now - g.t) / GHOST_MS : 0.8
-    ctx.fillStyle = rgba(WRONG_COLOR, 0.85 * a)
+    ctx.fillStyle = rgba(P.wrong, 0.85 * a)
     ctx.beginPath()
     ctx.roundRect(k.x + 1, strikeY - 22, k.w - 2, 20, 4)
     ctx.fill()
@@ -173,12 +167,12 @@ export function drawStage(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
       if (!n.judged || n.lowest !== kbLowest || judge.state[n.i].status !== 'pending') continue
       const lead = n.start - now
       if (lead > chart.beatMs || lead < -60) continue
-      const strength = session.isStartTile(n) ? 0.6 + 0.4 * Math.sin(performance.now() / 180) ** 2 : 1 - Math.max(0, lead) / chart.beatMs
+      const strength = session.isStartTile(n) ? 0.6 + 0.4 * breathe() : 1 - Math.max(0, lead) / chart.beatMs
       const cur = preGlow.get(n.midi)
-      if (!cur || cur.strength < strength) preGlow.set(n.midi, { color: HAND_COLORS[n.hand], strength })
+      if (!cur || cur.strength < strength) preGlow.set(n.midi, { color: HAND[n.hand], strength })
     }
   } else {
-    for (const n of visible) if (n.judged && n.lowest === kbLowest && n.start <= now && now < n.end) pressed.set(n.midi, { color: HAND_COLORS[n.hand], strength: 0.8 })
+    for (const n of visible) if (n.judged && n.lowest === kbLowest && n.start <= now && now < n.end) pressed.set(n.midi, { color: HAND[n.hand], strength: 0.8 })
   }
   ctx.save()
   ctx.translate(stage.keysX, strikeY)
@@ -195,9 +189,9 @@ export function drawStage(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
     noHitLine: true,
   })
   ctx.restore()
-  ctx.fillStyle = '#07080f'
+  ctx.fillStyle = P.keyBed
   ctx.fillRect(stage.pedal.x, strikeY, stage.pedal.w, stage.keyboardH)
-  ctx.fillStyle = '#f2b544'
+  ctx.fillStyle = P.hitLine
   ctx.fillRect(stage.keysX, strikeY - 1, stage.keysW, 2.5)
 
   drawControlStrip(ctx, stage, v)
@@ -211,8 +205,17 @@ export function drawStage(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
     const k = stage.byMidi.get(l.midi)
     if (!k) continue
     const p = (now - l.t) / LABEL_MS
-    ctx.fillStyle = rgba(LABEL_COLOR[l.kind], 1 - p)
-    ctx.fillText(LABEL_TEXT[l.kind], k.x + k.w / 2, strikeY - 28 - p * 16)
+    const still = motionReduced()
+    // Hit accent: a thin ring that opens out from a clean hit at the strike line.
+    if (!still && (l.kind === 'perfect' || l.kind === 'great') && p >= 0) {
+      ctx.strokeStyle = rgba(P.labels[l.kind], 0.55 * (1 - p))
+      ctx.lineWidth = 1.5
+      ctx.beginPath()
+      ctx.ellipse(k.x + k.w / 2, strikeY, k.w * (0.45 + p * 0.5), 5 + p * 7, 0, 0, Math.PI * 2)
+      ctx.stroke()
+    }
+    ctx.fillStyle = rgba(P.labels[l.kind], 1 - Math.max(0, p))
+    ctx.fillText(LABEL_TEXT[l.kind], k.x + k.w / 2, strikeY - 28 - (still ? 0 : p * 16))
   }
 
   // --- range banners: an octave change coming up, the keyboard on the wrong octave, notes off the keys ---
@@ -245,19 +248,19 @@ export function drawStage(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
     ctx.textBaseline = 'middle'
     const tw = ctx.measureText(text).width + 36
     const cx = stage.keysX + stage.keysW / 2
-    ctx.fillStyle = 'rgba(12,14,26,0.88)'
+    ctx.fillStyle = rgba(P.chrome, 0.9)
     ctx.beginPath()
     ctx.roundRect(cx - tw / 2, 54, tw, 36, 18)
     ctx.fill()
-    ctx.fillStyle = 'rgba(240,240,248,0.92)'
+    ctx.fillStyle = P.foreground
     ctx.fillText(text, cx, 72)
   }
   if (session.phase === 'failed' && fx.failure) {
-    ctx.fillStyle = 'rgba(5,6,12,0.45)'
+    ctx.fillStyle = P.shade(0.45)
     ctx.fillRect(0, 0, W, strikeY)
     const k = stage.byMidi.get(fx.failure.midi)
     if (k) {
-      ctx.strokeStyle = WRONG_COLOR
+      ctx.strokeStyle = P.wrong
       ctx.lineWidth = 3
       ctx.strokeRect(k.x + 1.5, 0, k.w - 3, H - 2)
     }
@@ -279,7 +282,7 @@ function drawTile(ctx: CanvasRenderingContext2D, stage: Stage, v: StageView, n: 
   if (!n.inRange) return n.active ? drawOutOfRange(ctx, stage, v, n, now, minH) : undefined
   const r = tileRect(stage, n.midi, n.start, n.end, now, v.pxPerMs, minH, n.lowest)
   if (!r) return
-  const color = HAND_COLORS[n.hand]
+  const color = HAND[n.hand]
   if (!n.active) {
     // The hand not being practised: a faint outline so the music's shape stays visible.
     if (v.hideOther) return
@@ -297,7 +300,7 @@ function drawTile(ctx: CanvasRenderingContext2D, stage: Stage, v: StageView, n: 
   const radius = Math.min(6, w * 0.3)
 
   if (st.status === 'missed') {
-    ctx.fillStyle = rgba(MISSED, Math.max(0, 0.7 - Math.max(0, now - n.start - 130) / 1200))
+    ctx.fillStyle = rgba(P.missed, Math.max(0, 0.7 - Math.max(0, now - n.start - 130) / 1200))
     ctx.beginPath()
     ctx.roundRect(x, r.y, w, r.h, radius)
     ctx.fill()
@@ -336,9 +339,9 @@ function drawTile(ctx: CanvasRenderingContext2D, stage: Stage, v: StageView, n: 
       const meterH = Math.min(stage.strikeY * 0.5, (n.end - n.start) * v.pxPerMs)
       const mw = Math.max(3, Math.min(6, w * 0.22))
       const mx = x + (w - mw) / 2
-      ctx.fillStyle = 'rgba(255,255,255,0.12)'
+      ctx.fillStyle = P.ink(0.14)
       ctx.fillRect(mx, stage.strikeY - meterH, mw, meterH)
-      ctx.fillStyle = early ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.9)'
+      ctx.fillStyle = early ? P.ink(0.4) : P.ink(0.9)
       ctx.fillRect(mx, stage.strikeY - meterH * progress, mw, meterH * progress)
     }
     const ended = now >= n.end
@@ -359,7 +362,7 @@ function drawTile(ctx: CanvasRenderingContext2D, stage: Stage, v: StageView, n: 
 
   // Pending tile
   const start = session.isStartTile(n)
-  const pulse = start ? 0.75 + 0.25 * Math.sin(performance.now() / 180) ** 2 : 1
+  const pulse = start ? 0.75 + 0.25 * breathe() : 1
   const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h)
   g.addColorStop(0, rgba(color, 0.78 * pulse))
   g.addColorStop(1, rgba(color, 1 * pulse))
@@ -374,7 +377,7 @@ function drawTile(ctx: CanvasRenderingContext2D, stage: Stage, v: StageView, n: 
     ctx.fillStyle = 'rgba(255,255,255,0.35)'
     ctx.fillRect(x + 1, r.y + 1, w - 2, 1.5) // top edge: the release moment
   }
-  if (n.finger && w > 12 && r.h > 18) {
+  if (n.finger && w > 12 && r.h > 18 && useSettings.getState().fingerNumbers) {
     ctx.fillStyle = 'rgba(10,14,30,0.85)'
     ctx.font = `700 ${Math.min(14, w * 0.6)}px -apple-system, sans-serif`
     ctx.textAlign = 'center'
@@ -397,7 +400,7 @@ function drawChordBridges(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
     const x1 = Math.max(...rects.map((k) => k.x + k.w / 2))
     const y = stage.strikeY - (group[0].start - now) * v.pxPerMs
     const hands = new Set(group.map((n) => n.hand))
-    ctx.fillStyle = hands.size > 1 ? 'rgba(255,255,255,0.22)' : rgba(HAND_COLORS[group[0].hand], 0.35)
+    ctx.fillStyle = hands.size > 1 ? P.ink(0.22) : rgba(HAND[group[0].hand], 0.35)
     ctx.fillRect(x0, y - 7, x1 - x0, 3)
   }
 }
@@ -410,15 +413,15 @@ function drawOutOfRange(ctx: CanvasRenderingContext2D, stage: Stage, v: StageVie
   const bottom = stage.strikeY - (n.start - now) * v.pxPerMs
   const h = Math.max(minH, (n.end - n.start) * v.pxPerMs)
   if (bottom < 0 || bottom - h > stage.strikeY) return
-  ctx.fillStyle = rgba(OUT_OF_RANGE, 0.35)
-  ctx.strokeStyle = rgba(OUT_OF_RANGE, 0.8)
+  ctx.fillStyle = rgba(P.folded, 0.35)
+  ctx.strokeStyle = rgba(P.folded, 0.8)
   ctx.setLineDash([3, 3])
   ctx.beginPath()
   ctx.roundRect(x, bottom - h, w, h, 4)
   ctx.fill()
   ctx.stroke()
   ctx.setLineDash([])
-  ctx.fillStyle = '#e4defc'
+  ctx.fillStyle = P.foreground
   ctx.font = '600 10px -apple-system, sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'bottom'
@@ -430,9 +433,9 @@ function drawControlStrip(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
   const { x, w } = stage.strip
   const y = stage.strikeY
   const h = stage.keyboardH
-  ctx.fillStyle = '#111320'
+  ctx.fillStyle = P.device
   ctx.fillRect(x, y, w, h)
-  ctx.fillStyle = '#1a1d2d'
+  ctx.fillStyle = P.deviceFace
   ctx.fillRect(x, y, w, 2)
 
   // Wheels
@@ -441,12 +444,12 @@ function drawControlStrip(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
   const wy = y + h * 0.36
   for (const [i, label] of ['PITCH', 'MOD'].entries()) {
     const wx = x + w * 0.2 + i * (ww + w * 0.14)
-    ctx.strokeStyle = 'rgba(200,205,225,0.35)'
+    ctx.strokeStyle = P.ink(0.35)
     ctx.lineWidth = 1.5
     ctx.beginPath()
     ctx.roundRect(wx, wy, ww, wh, ww / 2)
     ctx.stroke()
-    ctx.fillStyle = 'rgba(200,205,225,0.4)'
+    ctx.fillStyle = P.ink(0.45)
     ctx.font = '600 7px -apple-system, sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'top'
@@ -462,17 +465,17 @@ function drawControlStrip(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
   ctx.font = '600 8px -apple-system, sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'bottom'
-  ctx.fillStyle = 'rgba(200,205,225,0.55)'
+  ctx.fillStyle = P.ink(0.6)
   ctx.fillText(`OCT ${oct > 0 ? '+' : ''}${oct}`, x + w / 2, ledY - 4)
   for (let i = -3; i <= 3; i++) {
     const cx = x + w * 0.1 + ((i + 3) / 6) * span
     const lit = i === oct
-    ctx.fillStyle = lit ? (i === 0 ? '#6fdc8c' : '#f2b544') : 'rgba(255,255,255,0.12)'
+    ctx.fillStyle = lit ? (i === 0 ? P.ledOn : P.primary) : P.ink(0.14)
     ctx.beginPath()
     ctx.arc(cx, ledY + 3, lit ? 3.2 : 2.4, 0, Math.PI * 2)
     ctx.fill()
     if (dev !== null && dev !== oct && i === dev) {
-      ctx.strokeStyle = 'rgba(255,107,117,0.9)'
+      ctx.strokeStyle = rgba(P.labels.wrong, 0.9)
       ctx.lineWidth = 1.2
       ctx.beginPath()
       ctx.arc(cx, ledY + 3, 4.6, 0, Math.PI * 2)
@@ -483,7 +486,7 @@ function drawControlStrip(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
   // Pedal icon
   const px = x + w / 2
   const py = y + h - 16
-  ctx.fillStyle = v.pedalDown ? '#f2b544' : 'rgba(255,255,255,0.14)'
+  ctx.fillStyle = v.pedalDown ? P.primary : P.ink(0.16)
   ctx.beginPath()
   ctx.roundRect(px - 9, py - 6, 18, 10, [5, 5, 2, 2])
   ctx.fill()
@@ -504,11 +507,11 @@ function pill(ctx: CanvasRenderingContext2D, stage: Stage, y: number, msg: strin
   ctx.font = '600 13px -apple-system, sans-serif'
   const w = ctx.measureText(msg).width + 28
   const x = stage.keysX + (stage.keysW - w) / 2
-  ctx.fillStyle = tone === 'amber' ? 'rgba(242,181,68,0.16)' : 'rgba(143,134,179,0.18)'
+  ctx.fillStyle = tone === 'amber' ? rgba(P.hitLine, P.dark ? 0.16 : 0.22) : rgba(P.folded, 0.2)
   ctx.beginPath()
   ctx.roundRect(x, y, w, 28, 14)
   ctx.fill()
-  ctx.fillStyle = tone === 'amber' ? '#f6d08a' : '#cfc8ee'
+  ctx.fillStyle = tone === 'amber' ? P.pillFg : P.pillMutedFg
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(msg, x + w / 2, y + 14)

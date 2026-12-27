@@ -8,7 +8,7 @@ import { settingLabel } from '@/songs/zones'
 import { device, loadLearning, savePlan, useLearning } from '@/store/learning'
 import { navigate } from '../runtime'
 
-const PART_TINTS = ['rgba(86,180,233,0.16)', 'rgba(230,159,0,0.16)']
+const PART_TINTS = ['color-mix(in srgb, var(--hand-right) 18%, transparent)', 'color-mix(in srgb, var(--hand-left) 18%, transparent)']
 
 /**
  * Parts Editor: the score with part boundaries drawn on it. Click a bar line in the strip to
@@ -105,7 +105,7 @@ export function PartsEditor({ songId }: { songId: string }) {
                     onPointerEnter={() => moveTo(bar)}
                     className={`group relative w-2.5 shrink-0 ${isCut ? 'cursor-ew-resize' : 'cursor-pointer'}`}
                   >
-                    <span className={`absolute inset-y-0 left-1/2 -translate-x-1/2 rounded ${isCut ? 'w-1 bg-primary' : 'w-px bg-white/10 group-hover:w-0.5 group-hover:bg-primary/60'}`} />
+                    <span className={`absolute inset-y-0 left-1/2 -translate-x-1/2 rounded ${isCut ? 'w-1 bg-primary' : 'w-px bg-ink/10 group-hover:w-0.5 group-hover:bg-primary/60'}`} />
                   </button>
                 )}
                 <div className="flex w-10 shrink-0 flex-col items-center justify-end rounded-sm py-1" style={{ background: PART_TINTS[pi % 2] }}>
@@ -139,10 +139,10 @@ export function PartsEditor({ songId }: { songId: string }) {
                         top: `${(m.y0 / p.height) * 100}%`,
                         height: `${((m.y1 - m.y0) / p.height) * 100}%`,
                         background: PART_TINTS[pi % 2],
-                        borderLeft: first ? '3px solid #f2b544' : undefined,
+                        borderLeft: first ? '3px solid var(--primary)' : undefined,
                       }}
                     >
-                      {first && <span className="absolute -top-0.5 left-1 rounded bg-[#f2b544] px-1 text-[11px] font-semibold text-black">Part {pi + 1}</span>}
+                      {first && <span className="absolute -top-0.5 left-1 rounded bg-primary px-1 text-[11px] font-semibold text-primary-foreground">Part {pi + 1}</span>}
                     </div>
                   )
                 })}
@@ -162,7 +162,7 @@ export function PartsEditor({ songId }: { songId: string }) {
               const sub = Math.abs(song.measures[p.startMeasure - 1].startBeat - p.fromBeat) > 1e-6
               const os = p.octaveSetting
               return (
-                <li key={p.id} className="rounded-lg border border-white/8 bg-card px-3 py-2 text-[13px]">
+                <li key={p.id} className="rounded-lg border border-ink/8 bg-card px-3 py-2 text-[13px]">
                   <div className="font-medium">{p.name}</div>
                   <div className="text-muted-foreground">
                     {os.L === os.R && os.R === os.both ? settingLabel(os.both) : `R ${settingLabel(os.R).toLowerCase()} · L ${settingLabel(os.L).toLowerCase()} · together ${settingLabel(os.both).toLowerCase()}`}

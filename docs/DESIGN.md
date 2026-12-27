@@ -25,6 +25,36 @@ doesn't fit. Narrower domain queries converged on:
 
 All tokens live in `src/index.css`. Components use semantic tokens, never raw hex.
 
+## Themes (Milestone 9)
+
+Five colour themes, chosen in Settings → Appearance and stored with the other settings. Each one
+is a `[data-theme]` block in `src/index.css` that sets the same tokens: surfaces, text, accents,
+`--ink`/`--shade` (RGB triplets for overlays: `bg-ink/5` is "a little foreground"), and the game
+colours (`--hand-right/left`, `--note-wrong/folded/missed`, `--hit-line`, `--highway`,
+`--key-bed`, the judgment label colours). The canvas can't read CSS, so `src/theme/palette.ts`
+copies the values into `P` whenever the theme or hand colours change; renderers read `P` each
+frame (no React state).
+
+| Theme | Surfaces | Action | Hands (R / L) |
+|---|---|---|---|
+| Night (default) | night indigo `#0b0d1a` | amber `#F2B544` | `#56B4E9` / `#E69F00` |
+| Sakura Matcha (light) | warm cream `#FFF7F1`, petal `#FFE3EE` | petal pink `#F5A7C1`; matcha `#BFE7C8` / `#5E9E6F` | matcha `#3d8a56` / pink `#df5f95` |
+| Emerald Ink | emerald `#064E3B` | champagne `#F8E7C9` | `#9dd3f7` / `#f4b860` |
+| Butter Iris | royal iris `#3A0CA3` on `#160640` | butter yellow `#FFF275` | `#fff275` / `#7fd6ff` |
+| Dragonfruit Night | night violet `#1E1033` | dragonfruit `#FF4696` | `#5cd0f0` / `#ffb54d` |
+
+The user offered "Butter Yellow with Royal Iris, or Dragonfruit with Night Violet" as the third
+scheme; both are built, as separate themes. Hand colours can be overridden in any theme:
+colour-blind safe (Okabe-Ito blue/orange) or swapped. Reduce motion (Settings or the system
+setting) stops the start-tile pulse, rising labels and hit rings, and UI transitions.
+
+Sakura is the only light theme. The highway stays a pale cream there, and tile highlights that
+are white on dark themes use the theme's dark ink instead.
+
+**Magic UI accents** (CSS only, no animation library): a slow shine border on the device card
+while connected, a count-up on the results screen's Closeness, and a thin ring on Perfect/Great
+hits at the strike line. None of them animate in the chrome during play.
+
 ## Game screen (Milestones 5–6)
 
 One canvas holds the highway, the strike line, the keyboard, the GX49 control strip (wheels, octave LEDs, pedal icon) and the pedal lane.

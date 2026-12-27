@@ -1,4 +1,5 @@
 import { BLACK_KEY_HEIGHT, layoutKeys, noteName, type KeyRect } from './keyboard-layout'
+import { P } from '@/theme/palette'
 
 export type LabelMode = 'none' | 'c-only' | 'all'
 
@@ -7,9 +8,16 @@ export type KeyHighlight = { color: string; strength: number }
 
 export type KeyboardStyle = { bed: string; hit: string }
 
-export function readKeyboardStyle(el: Element): KeyboardStyle {
-  const cs = getComputedStyle(el)
-  return { bed: '#07080f', hit: cs.getPropertyValue('--hit-line').trim() || '#f2b544' }
+/** Live view of the theme palette: read once, it still follows theme changes. */
+export function readKeyboardStyle(_el?: Element): KeyboardStyle {
+  return {
+    get bed() {
+      return P.keyBed
+    },
+    get hit() {
+      return P.hitLine
+    },
+  }
 }
 
 // --- colour helpers -------------------------------------------------------------
@@ -213,8 +221,8 @@ export function drawKeyboard(
 
   // Fallboard shadow: keys disappear under the lid
   const fall = ctx.createLinearGradient(0, top, 0, top + H * 0.09)
-  fall.addColorStop(0, 'rgba(0,0,0,0.55)')
-  fall.addColorStop(1, 'rgba(0,0,0,0)')
+  fall.addColorStop(0, P.shade(P.dark ? 0.55 : 0.22))
+  fall.addColorStop(1, P.shade(0))
   ctx.fillStyle = fall
   ctx.fillRect(0, top, width, H * 0.09)
 

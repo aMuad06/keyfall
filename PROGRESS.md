@@ -2,6 +2,19 @@
 
 The three specs this app is built from are in `docs/specs/`.
 
+## Milestone 9: Polish and package (done)
+
+- **Themes:** Night (default), Sakura Matcha (light), Emerald Ink, Butter Iris, Dragonfruit Night. All colours are tokens per `[data-theme]`; the canvas reads them through `src/theme/palette.ts`. Checked by screenshot on Settings, Learn, Library, Connect and the game highway.
+- **Settings screen** (gear in the status bar), all persisted under the `settings` key:
+  - Appearance: theme, hand colours (theme / colour-blind / swapped), note labels, finger numbers, look-ahead, reduce motion.
+  - Sound: master (now the whole output, metronome included), piano and metronome volumes; sample quality (light = 2 of 5 velocity layers, "Reload sounds"); invert sustain pedal; pitch bend (off by default, ±2 semitones when on; the mod wheel is always ignored).
+  - Keyboard and timing: port, re-sync, latency calibration, audio offset, buffer.
+  - Judging: timing windows (75% / 100% / 135%), hold strictness, ornaments (lenient = drawn but not judged). Applied to live judging and grading.
+  - MIDI Learn: play/pause, restart section, toggle loop, slower, faster, toggle wait mode, from a CC (never CC64) or a program change. Computer keys: Space, R, L, ←/→, W. In a Learning Path step, tempo, loop and mode stay with the step.
+- **Magic UI accents** (CSS only): shine border on the connected device card, count-up on the results Closeness, a thin ring on Perfect/Great hits.
+- **Packaging:** `npm run dist` builds `dist/Keyfall-0.1.0-universal.dmg` (x86_64 + arm64) with electron-builder. It is signed with the Apple Development certificate found on this Mac, which works here; other Macs need a Developer ID and notarization. `scripts/omr.sh` and `omr-layout.py` ship as resources; the OMR intermediates and `node_modules` are left out (the bundle is self-contained). Audiveris and python3 stay external for PDF import.
+- **Verified:** MIDI Learn via virtual MIDI (CC and program change learned, CC64 ignored, a held button acts once), keyboard controls, piano/master volume, pitch bend (+200 cents at full wheel), light/full sample reload, theme persistence across a relaunch of the packaged app.
+
 ## Milestone 8: Import UI (done)
 
 - **Library screen** (status bar → Library). It has an **Import a score** button for PDF (read with Audiveris), MusicXML (.musicxml, .xml, .mxl) or MIDI. Each card opens that song's Learning Path, Free Practice or Score Check. Imports can be deleted, along with their progress and recorded attempts.
@@ -73,4 +86,4 @@ The three specs this app is built from are in `docs/specs/`.
    - parts that start mid-measure in the cadenza;
    - the repeat threshold (70%);
    - 15-minute sessions get only one warm-up review.
-5. Milestone 9 (polish and packaging): Magic UI accents, a complete Settings screen, a universal `.dmg`. The build must ship `scripts/omr.sh` and `omr-layout.py` as resources for PDF import. Audiveris and python3 stay external requirements.
+5. The user tests Milestone 9: the themes, Settings, MIDI Learn with the GX49's buttons, and the packaged `.dmg`.

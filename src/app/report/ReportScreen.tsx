@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { motionReduced } from '@/store/settings'
 import { toast } from 'sonner'
 import { ArrowLeft, Crosshair, Crown, Download, GraduationCap, Pause, Play, RotateCcw, SkipForward, Star, ZoomIn, ZoomOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { audioContext } from '@/audio/context'
 import { isBlack, noteName } from '@/game/keyboard-layout'
 import { attemptToMidi } from '@/game/midi-file'
-import { HAND_COLORS, WRONG_COLOR } from '@/game/session'
+import { HAND as HAND_COLORS, P } from '@/theme/palette'
 import type { Chart } from '@/game/chart'
 import { REWARDS, type Grade } from '@/grading/grading.config'
 import type { Report } from '@/grading/score'
@@ -199,7 +200,9 @@ function Headline({ report, attempt, chart, best, last }: { report: Report; atte
     <div className="flex items-center gap-8 rounded-xl border bg-card p-6">
       <div>
         <div className="text-sm text-muted-foreground">Closeness</div>
-        <div className="font-display text-6xl font-semibold tabular-nums">{report.closeness.toFixed(1)}</div>
+        <div className="font-display text-6xl font-semibold tabular-nums" aria-label={`Closeness ${report.closeness.toFixed(1)}`}>
+          <CountUp value={report.closeness} />
+        </div>
       </div>
       <div className="flex flex-col items-center">
         <div className="font-display text-5xl font-bold text-primary">{report.grade}</div>
@@ -279,7 +282,7 @@ function PianoRollCompare({ report, attempt, chart }: { report: Report; attempt:
       const c = document.createElement('canvas')
       c.width = c.height = 6
       const g = c.getContext('2d')!
-      g.strokeStyle = 'rgba(220,220,235,0.7)'
+      g.strokeStyle = P.ink(0.7)
       g.beginPath()
       g.moveTo(0, 6)
       g.lineTo(6, 0)
@@ -302,18 +305,18 @@ function PianoRollCompare({ report, attempt, chart }: { report: Report; attempt:
       const x = (t: number) => kw + (t - scroll) * zoom
       const y = (m: number) => (lanes.hi - m) * rh
       ctx.clearRect(0, 0, W, H)
-      ctx.fillStyle = '#0d1020'
+      ctx.fillStyle = P.highway
       ctx.fillRect(0, 0, W, H)
       for (let m = lanes.lo; m <= lanes.hi; m++) {
         if (isBlack(m)) {
-          ctx.fillStyle = 'rgba(0,0,0,0.25)'
+          ctx.fillStyle = P.shade(P.dark ? 0.25 : 0.05)
           ctx.fillRect(kw, y(m), W - kw, rh)
         }
       }
       for (const b of chart.bars) {
-        ctx.fillStyle = 'rgba(255,255,255,0.08)'
+        ctx.fillStyle = P.ink(0.08)
         ctx.fillRect(x(b.t), 0, 1, H)
-        ctx.fillStyle = 'rgba(255,255,255,0.4)'
+        ctx.fillStyle = P.ink(0.45)
         ctx.font = '10px -apple-system, sans-serif'
         ctx.fillText(b.label, x(b.t) + 3, 10)
       }
@@ -333,7 +336,7 @@ function PianoRollCompare({ report, attempt, chart }: { report: Report; attempt:
         const pw = Math.max(3, (e.offMs - e.onMs) * zoom)
         if (px > W || px + pw < kw) continue
         if (extraSet.has(e)) ctx.fillStyle = hatch
-        else if (wrongSet.has(e)) ctx.fillStyle = WRONG_COLOR
+        else if (wrongSet.has(e)) ctx.fillStyle = P.wrong
         else ctx.fillStyle = HAND_COLORS[handOf.get(e) ?? 'R']
         ctx.globalAlpha = extraSet.has(e) ? 1 : 0.7
         ctx.fillRect(px, y(e.midi) + 3, pw, rh - 6)
@@ -352,7 +355,7 @@ function PianoRollCompare({ report, attempt, chart }: { report: Report; attempt:
       // Playhead
       if (playStart.current) {
         const t = playStart.current.fromMs + (audioContext().currentTime - playStart.current.ctxTime) * 1000
-        ctx.fillStyle = '#f2b544'
+        ctx.fillStyle = P.primary
         ctx.fillRect(x(t), 0, 2, H)
         if (x(t) > W - 40) setScroll(t - 200)
       }
@@ -434,19 +437,19 @@ function TempoGraph({ report, chart }: { report: Report; chart: Chart }) {
   const path = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join('')
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full">
-      <line x1={36} x2={W - 10} y1={y(chart.targetBpm)} y2={y(chart.targetBpm)} stroke="#f2b544" strokeDasharray="4 4" />
-      <text x={W - 12} y={y(chart.targetBpm) - 4} fill="#f2b544" fontSize="11" textAnchor="end">
+      <line x1={36} x2={W - 10} y1={y(chart.targetBpm)} y2={y(chart.targetBpm)} className="stroke-primary" strokeDasharray="4 4" />
+      <text x={W - 12} y={y(chart.targetBpm) - 4} className="fill-primary" fontSize="11" textAnchor="end">
         practice {Math.round(chart.targetBpm)}
       </text>
       {chart.realBpm !== chart.targetBpm && (
         <>
-          <line x1={36} x2={W - 10} y1={y(chart.realBpm)} y2={y(chart.realBpm)} stroke="#8f86b3" strokeDasharray="2 4" />
-          <text x={W - 12} y={y(chart.realBpm) - 4} fill="#8f86b3" fontSize="11" textAnchor="end">
+          <line x1={36} x2={W - 10} y1={y(chart.realBpm)} y2={y(chart.realBpm)} style={{ stroke: 'var(--note-folded)' }} strokeDasharray="2 4" />
+          <text x={W - 12} y={y(chart.realBpm) - 4} style={{ fill: 'var(--note-folded)' }} fontSize="11" textAnchor="end">
             real {chart.realBpm}
           </text>
         </>
       )}
-      <path d={path} fill="none" stroke="#56b4e9" strokeWidth="2" />
+      <path d={path} fill="none" style={{ stroke: 'var(--hand-right)' }} strokeWidth="2" />
       <text x={4} y={y(hi) + 10} fill="currentColor" opacity="0.5" fontSize="10">
         {Math.round(hi)}
       </text>
@@ -470,7 +473,7 @@ function Histogram({ errors }: { errors: number[] }) {
     <div>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full">
         {bins.map((b, i) => (
-          <rect key={i} x={10 + i * bw + 1} y={H - 24 - (b / max) * (H - 34)} width={bw - 2} height={(b / max) * (H - 34)} fill={i === 15 ? '#f2b544' : '#56b4e9'} opacity={0.85} />
+          <rect key={i} x={10 + i * bw + 1} y={H - 24 - (b / max) * (H - 34)} width={bw - 2} height={(b / max) * (H - 34)} style={{ fill: i === 15 ? 'var(--primary)' : 'var(--hand-right)' }} opacity={0.85} />
         ))}
         <line x1={10 + 15.5 * bw} x2={10 + 15.5 * bw} y1={4} y2={H - 22} stroke="white" opacity={0.3} />
         <text x={10} y={H - 6} fill="currentColor" opacity="0.6" fontSize="11">
@@ -500,8 +503,8 @@ function Heatmap({ report, chart }: { report: Report; chart: Chart }) {
           <button
             key={b.measure}
             title={v === undefined ? `Measure ${b.label}: no scored notes` : `Measure ${b.label}: ${v.toFixed(1)}. Click to loop it.`}
-            className="flex h-11 w-12 flex-col items-center justify-center rounded-md text-[11px] text-white/90 transition hover:ring-2 hover:ring-white/50"
-            style={{ background: v === undefined ? '#2a2d3c' : color(v) }}
+            className="flex h-11 w-12 flex-col items-center justify-center rounded-md text-[11px] text-ink/90 transition hover:ring-2 hover:ring-ink/50"
+            style={{ background: v === undefined ? 'rgb(var(--ink) / 0.08)' : color(v) }}
             onClick={() => {
               setPrefs({ startMeasure: b.measure, endMeasure: b.measure, loop: true, mode: 'flow' })
               setActiveStep(null)
@@ -526,14 +529,14 @@ function ProgressChart({ attempts, currentId }: { attempts: Attempt[]; currentId
   const path = attempts.map((a, i) => `${i ? 'L' : 'M'}${x(i)},${y(a.summary!.closeness)}`).join('')
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full">
-      <line x1={30} x2={W - 20} y1={y(95)} y2={y(95)} stroke="#2f9e6b" strokeDasharray="3 4" opacity={0.6} />
-      <text x={W - 20} y={y(95) - 3} fill="#2f9e6b" fontSize="10" textAnchor="end">
+      <line x1={30} x2={W - 20} y1={y(95)} y2={y(95)} style={{ stroke: 'var(--success)' }} strokeDasharray="3 4" opacity={0.6} />
+      <text x={W - 20} y={y(95) - 3} style={{ fill: 'var(--success)' }} fontSize="10" textAnchor="end">
         S
       </text>
-      <path d={path} fill="none" stroke="#56b4e9" strokeWidth="2" />
+      <path d={path} fill="none" style={{ stroke: 'var(--hand-right)' }} strokeWidth="2" />
       {attempts.map((a, i) => (
         <g key={a.id}>
-          <circle cx={x(i)} cy={y(a.summary!.closeness)} r={a.id === currentId ? 5 : 3.5} fill={a.id === currentId ? '#f2b544' : '#56b4e9'} />
+          <circle cx={x(i)} cy={y(a.summary!.closeness)} r={a.id === currentId ? 5 : 3.5} style={{ fill: a.id === currentId ? 'var(--primary)' : 'var(--hand-right)' }} />
           <text x={x(i)} y={y(a.summary!.closeness) - 8} fill="currentColor" opacity="0.6" fontSize="9" textAnchor="middle">
             {a.practiceTempoPct}%
           </text>
@@ -541,4 +544,25 @@ function ProgressChart({ attempts, currentId }: { attempts: Attempt[]; currentId
       ))}
     </svg>
   )
+}
+
+/** Magic UI-style number ticker for the headline score: counts up once, ~0.9 s, ease-out. */
+function CountUp({ value }: { value: number }) {
+  const [shown, setShown] = useState(() => (motionReduced() ? value : 0))
+  useEffect(() => {
+    if (motionReduced()) {
+      setShown(value)
+      return
+    }
+    const t0 = performance.now()
+    let raf = 0
+    const tick = () => {
+      const p = Math.min(1, (performance.now() - t0) / 900)
+      setShown(value * (1 - (1 - p) ** 3))
+      if (p < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [value])
+  return <span aria-hidden>{shown.toFixed(1)}</span>
 }

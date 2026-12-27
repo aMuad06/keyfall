@@ -1,3 +1,4 @@
+import { P } from '@/theme/palette'
 import { useEffect, useRef } from 'react'
 import { noteName, isBlack } from '@/game/keyboard-layout'
 import type { Measure, Song } from '@/songs/types'
@@ -33,18 +34,18 @@ export function MeasureRoll({ song, measure }: { song: Song; measure: Measure })
     // Pitch rows and beat lines
     for (let m = lo; m <= hi; m++) {
       if (isBlack(m)) {
-        ctx.fillStyle = 'rgba(255,255,255,0.03)'
+        ctx.fillStyle = P.ink(0.04)
         ctx.fillRect(left, y(m), W - left, row)
       }
       if (m % 12 === 0) {
-        ctx.fillStyle = '#a1a7c4'
+        ctx.fillStyle = P.muted
         ctx.font = '12px -apple-system, sans-serif'
         ctx.textBaseline = 'middle'
         ctx.fillText(noteName(m), 4, y(m) + row / 2)
       }
     }
     for (let b = 0; b <= beats + 1e-6; b += 0.5) {
-      ctx.fillStyle = Number.isInteger(b) ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.06)'
+      ctx.fillStyle = Number.isInteger(b) ? P.ink(0.16) : P.ink(0.06)
       ctx.fillRect(x(measure.startBeat + b), 0, 1, H)
     }
 
@@ -63,7 +64,7 @@ export function MeasureRoll({ song, measure }: { song: Song; measure: Measure })
       }
     }
     if (!notes.length) {
-      ctx.fillStyle = '#a1a7c4'
+      ctx.fillStyle = P.muted
       ctx.font = '14px -apple-system, sans-serif'
       ctx.fillText('No notes in this measure', left + 8, H / 2)
     }

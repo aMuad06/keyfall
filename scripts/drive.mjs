@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url'
 
 const port = process.env.KEYFALL_DEBUG_PORT ?? '9333'
 const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json()
-const page = targets.find((t) => t.type === 'page' && /localhost:5173/.test(t.url))
+const page = targets.find((t) => t.type === 'page' && /localhost:5173|app:\/\/keyfall/.test(t.url))
 if (!page) throw new Error('Keyfall dev window not found')
 
 const ws = new WebSocket(page.webSocketDebuggerUrl)

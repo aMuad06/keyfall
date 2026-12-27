@@ -21,8 +21,11 @@ describe('parseMidi', () => {
     expect(parseMidi([0xe0, 0x7f, 0x7f], 0)).toMatchObject({ value: 1 })
     expect(parseMidi([0xe0, 0, 0], 0)).toMatchObject({ value: -1 })
   })
+  it('parses program change (MIDI Learn only)', () => {
+    expect(parseMidi([0xc2, 5], 0)).toEqual({ type: 'program', program: 5, channel: 3, time: 0 })
+  })
   it('ignores unsupported and short messages', () => {
-    expect(parseMidi([0xc0, 5], 0)).toBeNull()
+    expect(parseMidi([0xd0, 5], 0)).toBeNull() // channel aftertouch
     expect(parseMidi([0xf8], 0)).toBeNull()
   })
   it('pedal threshold is 64', () => {

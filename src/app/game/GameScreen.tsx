@@ -16,7 +16,9 @@ import { settingFor } from '@/songs/zones'
 import type { Step } from '@/learning/engine'
 import { errorSpots } from '@/learning/spots'
 import { useDevice } from '@/store/device'
-import { loadAttempts, saveAttempt, useGame, type GamePrefs } from '@/store/game'
+import { loadAttempts, saveAttempt, setPrefs, useGame, type GamePrefs } from '@/store/game'
+import { onControl } from '@/midi/controls'
+import type { MidiAction } from '@/store/settings'
 import { continueStep, device, loadLearning, recordOutcome, setActiveStep, useLearning } from '@/store/learning'
 import { RangeVotes } from '@/midi/range'
 import { confirmRange, expectRanges, getAccompaniment, metronome, navigate, piano } from '../runtime'
@@ -329,9 +331,66 @@ export function GameScreen({ songId }: { songId: string }) {
     }
   }, [])
 
-  // Keys: Esc pauses (and opens the panel), Space counts in.
+  // App controls (spec §5.4), from the computer keyboard or from MIDI-learned buttons.
+  // Esc pauses and opens the panel; Space starts, counts in, pauses and resumes.
+  const control = useCallback(
+    (a: MidiAction) => {
+      const s = sessionRef.current
+      const step = useLearning.getState().active
+      const p = useGame.getState().prefs
+      const stepOwns = (what: string) => {
+        toast(`${what} is set by the Learning Path step.`, { id: 'control' })
+      }
+      switch (a) {
+        case 'playPause':
+          if (panel === 'running' && s) {
+            if (s.phase === 'ready') s.startKey()
+            else if (s.phase === 'playing' || s.phase === 'countin') {
+              s.pause()
+              if (s.mode === 'listen') listenQueue.current = []
+              else setPanel('setup')
+            }
+          } else if (panel === 'setup') {
+            const resumable = s?.phase === 'ready' && s.mode !== 'listen' && s.judge.counts.perfect + s.judge.counts.great + s.judge.counts.good + s.judge.counts.miss > 0
+            if (resumable) setPanel('running')
+            else startRunRef.current()
+          }
+          return
+        case 'restart':
+          startRunRef.current()
+          return
+        case 'toggleLoop':
+          if (step) return stepOwns('Looping')
+          setPrefs({ loop: !p.loop })
+          toast(p.loop ? 'Loop off' : 'Loop on', { id: 'control' })
+          return
+        case 'slower':
+        case 'faster': {
+          if (step) return stepOwns('Tempo')
+          const tempoPct = Math.max(40, Math.min(120, p.tempoPct + (a === 'faster' ? 5 : -5)))
+          setPrefs({ tempoPct })
+          toast(`Tempo ${tempoPct}%${panel === 'running' ? ' from the next run' : ''}`, { id: 'control' })
+          return
+        }
+        case 'toggleWait': {
+          if (step) return stepOwns('The mode')
+          const mode = p.mode === 'wait' ? 'flow' : 'wait'
+          setPrefs({ mode })
+          toast(mode === 'wait' ? 'Wait mode on' : 'Wait mode off (Flow)', { id: 'control' })
+          if (panel === 'running') startRunRef.current(mode)
+        }
+      }
+    },
+    [panel],
+  )
+
+  useEffect(() => onControl(control), [control])
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
+      const target = e.target instanceof Element ? e.target : null
+      if (target?.closest('input, textarea, [role="slider"], [role="combobox"]')) return
       const s = sessionRef.current
       if (e.key === 'Escape') {
         if (panel === 'running' && s) {
@@ -346,14 +405,21 @@ export function GameScreen({ songId }: { songId: string }) {
         } else {
           navigate('learn')
         }
-      } else if ((e.key === ' ' || e.key === 'Enter') && panel === 'running') {
-        e.preventDefault()
-        s?.startKey()
+        return
       }
+      const map: Record<string, MidiAction> = { ' ': 'playPause', Enter: 'playPause', r: 'restart', l: 'toggleLoop', ArrowLeft: 'slower', ArrowRight: 'faster', w: 'toggleWait' }
+      const a = map[e.key.length === 1 ? e.key.toLowerCase() : e.key]
+      if (!a) return
+      // Space/Enter on the setup and result panels belong to those panels.
+      if (a === 'playPause' && panel !== 'running') return
+      // Enter on a focused button clicks it; don't also act.
+      if (e.key === 'Enter' && target?.closest('button')) return
+      e.preventDefault()
+      control(a)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [panel])
+  }, [panel, control])
 
   const panelRef = useRef(panel)
   panelRef.current = panel
@@ -397,7 +463,7 @@ export function GameScreen({ songId }: { songId: string }) {
   const paused = panel === 'setup' && s?.phase === 'ready' && s.mode !== 'listen' && !!counts && counts.perfect + counts.great + counts.good + counts.miss > 0
 
   return (
-    <div className="relative flex h-full flex-col bg-[#0b0d18]">
+    <div className="relative flex h-full flex-col bg-highway">
       <TopBar sessionRef={sessionRef} song={song} running={panel === 'running'} step={active} listening={listening} />
       <canvas ref={canvasRef} className="min-h-0 w-full flex-1" />
       {panel === 'setup' && song && preview && cfg && active && (
@@ -489,7 +555,7 @@ function TopBar({
   const elapsed = daily ? Math.max(0, (Date.now() - new Date(daily.startedAt).getTime()) / 1000) : 0
   const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`
   return (
-    <header className="drag-region flex h-11 shrink-0 items-center gap-6 border-b border-white/5 bg-[#0d0f1c] pl-24 pr-4 text-[13px] text-muted-foreground">
+    <header className="drag-region flex h-11 shrink-0 items-center gap-6 border-b border-ink/5 bg-chrome pl-24 pr-4 text-[13px] text-muted-foreground">
       <span className="font-display text-[14px] font-semibold text-foreground">{step ? step.title : (song?.title ?? 'Keyfall')}</span>
       {s && (
         <>

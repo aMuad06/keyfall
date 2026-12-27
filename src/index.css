@@ -1,24 +1,22 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* Keyfall design tokens. See docs/DESIGN.md. Dark is the only theme. */
-:root {
+/* Keyfall design tokens. See docs/DESIGN.md. Five themes, chosen in Settings → Appearance;
+   <html data-theme="…"> selects one. Night is the default. Every theme defines the same set:
+   app surfaces and text, accents, and the game palette that the canvas renderers read too
+   (src/theme/palette.ts). --ink / --shade are RGB triplets for overlays: light tints on dark
+   themes, dark tints on the light one. */
+:root,
+[data-theme='night'] {
   color-scheme: dark;
-
   /* Surfaces: deep night blue, stepped by elevation */
   --background: #0b0d1a;
   --card: #12152a;
   --popover: #161a33;
   --muted: #1b1f3a;
-  --border: rgb(255 255 255 / 0.08);
-  --input: rgb(255 255 255 / 0.12);
-
   /* Text */
   --foreground: #eceef7;
-  --card-foreground: #eceef7;
-  --popover-foreground: #eceef7;
   --muted-foreground: #a1a7c4; /* 8.1:1 on background */
-
   /* Accents: warm amber (action), muted purple (quiet emphasis) */
   --primary: #f2b544;
   --primary-foreground: #1b1404;
@@ -29,18 +27,205 @@
   --destructive: #e5484d;
   --success: #3fb68b;
   --ring: #f2b544;
-
-  /* Game palette (colorblind-safe pair, Okabe-Ito) */
+  --ink: 255 255 255;
+  --shade: 0 0 0;
+  /* Game palette (theme hand pair: Okabe-Ito sky blue / orange) */
   --hand-right: #56b4e9;
   --hand-left: #e69f00;
   --note-wrong: #c8424c;
   --note-folded: #8f86b3;
+  --note-missed: #5b6070;
   --hit-line: #f2b544;
+  --highway: #0b0d18;
+  --chrome: #0d0f1c;
+  --device: #111320;
+  --device-face: #1a1d2d;
+  --key-bed: #07080f;
+  --label-great: #9fd8f5;
+  --label-good: #c9c9d6;
+  --label-miss: #8b8fa3;
+  --label-wrong: #ff6b75;
+  --led-on: #6fdc8c;
+  --pill-fg: #f6d08a;
+  --pill-muted-fg: #cfc8ee;
+}
+
+/* Sakura Matcha: soft petal pink and matcha green on warm cream. The light theme. */
+[data-theme='sakura'] {
+  color-scheme: light;
+  --background: #fff7f1;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --muted: #ffe3ee;
+  --foreground: #2b3630;
+  --muted-foreground: #5a675f; /* 5.6:1 on cream */
+  --primary: #f5a7c1;
+  --primary-foreground: #4a1830;
+  --secondary: #bfe7c8;
+  --secondary-foreground: #1f4a2c;
+  --accent: #ffe3ee;
+  --accent-foreground: #4a1830;
+  --destructive: #c8333f;
+  --success: #5e9e6f;
+  --ring: #d9799c;
+  --ink: 43 54 48;
+  --shade: 90 52 70;
+  --hand-right: #3d8a56;
+  --hand-left: #df5f95;
+  --note-wrong: #c0392b;
+  --note-folded: #9a8fb8;
+  --note-missed: #b9ada6;
+  --hit-line: #e57fa5;
+  --highway: #fff1e9;
+  --chrome: #fff7f1;
+  --device: #f4e6dd;
+  --device-face: #ead9cf;
+  --key-bed: #e3d0c4;
+  --label-great: #3d8a56;
+  --label-good: #6b6f6a;
+  --label-miss: #93968f;
+  --label-wrong: #c0392b;
+  --led-on: #5e9e6f;
+  --pill-fg: #7a2e4c;
+  --pill-muted-fg: #4d4a63;
+}
+
+/* Emerald Ink with Champagne: rich contrast without black-and-white glare. */
+[data-theme='emerald'] {
+  color-scheme: dark;
+  --background: #053f31;
+  --card: #064e3b;
+  --popover: #075a44;
+  --muted: #0a5a45;
+  --foreground: #f8e7c9;
+  --muted-foreground: #cfc0a0; /* 7.4:1 on background */
+  --primary: #f8e7c9;
+  --primary-foreground: #064e3b;
+  --secondary: #0b604a;
+  --secondary-foreground: #f8e7c9;
+  --accent: #0b604a;
+  --accent-foreground: #f8e7c9;
+  --destructive: #ff8a7a;
+  --success: #8fd9a8;
+  --ring: #e8d3a8;
+  --ink: 248 231 201;
+  --shade: 0 20 14;
+  --hand-right: #9dd3f7;
+  --hand-left: #f4b860;
+  --note-wrong: #e5484d;
+  --note-folded: #b6a6d6;
+  --note-missed: #52766a;
+  --hit-line: #f8e7c9;
+  --highway: #043226;
+  --chrome: #053a2d;
+  --device: #042e23;
+  --device-face: #0a4a39;
+  --key-bed: #02241b;
+  --label-great: #9dd3f7;
+  --label-good: #cfc0a0;
+  --label-miss: #86a596;
+  --label-wrong: #ff8f80;
+  --led-on: #8fd9a8;
+  --pill-fg: #f8e7c9;
+  --pill-muted-fg: #d9d0e8;
+}
+
+/* Butter Yellow with Royal Iris. */
+[data-theme='iris'] {
+  color-scheme: dark;
+  --background: #160640;
+  --card: #1f0a57;
+  --popover: #250c66;
+  --muted: #2a0f72;
+  --foreground: #f7f3ff;
+  --muted-foreground: #c0b5ea; /* 8.6:1 on background */
+  --primary: #fff275;
+  --primary-foreground: #2a0880;
+  --secondary: #3a0ca3;
+  --secondary-foreground: #fff6b8;
+  --accent: #3a0ca3;
+  --accent-foreground: #f7f3ff;
+  --destructive: #ff6b6b;
+  --success: #7be0a5;
+  --ring: #fff275;
+  --ink: 255 255 255;
+  --shade: 6 0 24;
+  --hand-right: #fff275;
+  --hand-left: #7fd6ff;
+  --note-wrong: #ff5a5f;
+  --note-folded: #a99bdc;
+  --note-missed: #5a4f86;
+  --hit-line: #fff275;
+  --highway: #12053a;
+  --chrome: #170744;
+  --device: #12053a;
+  --device-face: #22095f;
+  --key-bed: #0b0326;
+  --label-great: #7fd6ff;
+  --label-good: #cfc6f0;
+  --label-miss: #8c82b8;
+  --label-wrong: #ff8a8a;
+  --led-on: #7be0a5;
+  --pill-fg: #fff6b8;
+  --pill-muted-fg: #d6ccf5;
+}
+
+/* Dragonfruit with Night Violet. */
+[data-theme='dragonfruit'] {
+  color-scheme: dark;
+  --background: #1e1033;
+  --card: #28163f;
+  --popover: #2f1a4b;
+  --muted: #351d54;
+  --foreground: #fbeff6;
+  --muted-foreground: #cdb7d3; /* 8.9:1 on background */
+  --primary: #ff4696;
+  --primary-foreground: #2b0718;
+  --secondary: #3a1f5c;
+  --secondary-foreground: #ffd1e6;
+  --accent: #3a1f5c;
+  --accent-foreground: #fbeff6;
+  --destructive: #ff7a59;
+  --success: #5fd3b7;
+  --ring: #ff4696;
+  --ink: 255 255 255;
+  --shade: 8 0 18;
+  --hand-right: #5cd0f0;
+  --hand-left: #ffb54d;
+  --note-wrong: #ff5d5d;
+  --note-folded: #b49ad6;
+  --note-missed: #5e4a72;
+  --hit-line: #ff4696;
+  --highway: #190c2b;
+  --chrome: #1c0f30;
+  --device: #180b28;
+  --device-face: #2a1742;
+  --key-bed: #10071d;
+  --label-great: #5cd0f0;
+  --label-good: #d6c4dc;
+  --label-miss: #8e7a9e;
+  --label-wrong: #ff7b7b;
+  --led-on: #5fd3b7;
+  --pill-fg: #ffc2dd;
+  --pill-muted-fg: #dccbf0;
+}
+
+/* Hand colours setting: the colourblind-safe pair overrides any theme's. */
+[data-hands='colorblind'] {
+  --hand-right: #56b4e9;
+  --hand-left: #e69f00;
+}
+
+/* Shared tokens, derived from the theme. */
+:root {
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --border: rgb(var(--ink) / 0.1);
+  --input: rgb(var(--ink) / 0.14);
   --key-white: #e9e7e1;
   --key-white-pressed: #cfccc3;
   --key-black: #1a1b22;
   --key-black-pressed: #2c2e3a;
-
   --radius: 0.625rem;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
@@ -69,6 +254,11 @@
   --color-ring: var(--ring);
   --color-hand-right: var(--hand-right);
   --color-hand-left: var(--hand-left);
+  /* Overlay tints that work on dark and light themes alike: bg-ink/5, border-ink/10. */
+  --color-ink: rgb(var(--ink));
+  --color-shade: rgb(var(--shade));
+  --color-highway: var(--highway);
+  --color-chrome: var(--chrome);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -94,4 +284,33 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   }
+  /* Settings → Appearance → Reduce motion, independent of the system setting. */
+  [data-motion='reduce'] *, [data-motion='reduce'] *::before, [data-motion='reduce'] *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/*
+ * Magic UI accents, CSS only (no animation library). Used sparingly, never on the highway:
+ * a shine border on the connected device card and the count-up on the results screen.
+ */
+.shine-border { position: relative; }
+.shine-border::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: radial-gradient(transparent, transparent, var(--primary), var(--success), transparent, transparent);
+  background-size: 300% 300%;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  animation: shine 14s linear infinite;
+  pointer-events: none;
+}
+@keyframes shine {
+  0% { background-position: 0% 0%; }
+  50% { background-position: 100% 100%; }
+  100% { background-position: 0% 0%; }
 }

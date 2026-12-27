@@ -24,6 +24,7 @@ export class Piano {
   private voiceLayer = new Map<number, Tone.Sampler>() // note -> sampler currently sounding it
   private sustain = new SustainTracker()
   private loaded = false
+  private bendCents = 0
 
   /** Call after initAudioContext(), so Tone is already on the app's native context. */
   constructor() {
@@ -38,8 +39,20 @@ export class Piano {
     return this.sustain.pedal
   }
 
-  async load(baseUrl: string, onProgress?: (p: LoadProgress) => void): Promise<void> {
+  /**
+   * quality 'light' loads two of the five velocity layers (soft, loud) for less memory and a
+   * faster start; each covers half the velocity range.
+   */
+  async load(baseUrl: string, onProgress?: (p: LoadProgress) => void, quality: 'full' | 'light' = 'full'): Promise<void> {
     const manifest: Manifest = await (await fetch(`${baseUrl}/manifest.json`)).json()
+    if (quality === 'light' && manifest.layers.length > 2) {
+      const pick = [manifest.layers[1], manifest.layers[manifest.layers.length - 2]]
+      manifest.layers = [
+        { ...pick[0], minVelocity: 1, maxVelocity: 74 },
+        { ...pick[1], minVelocity: 75, maxVelocity: 127 },
+      ]
+    }
+    this.unload()
     const total = manifest.layers.length * manifest.notes.length
     let loaded = 0
     await Promise.all(
@@ -61,6 +74,17 @@ export class Piano {
     this.loaded = true
   }
 
+  /** Drop loaded samples (before loading again at another quality). */
+  private unload() {
+    this.panic()
+    for (const { sampler } of this.layers) sampler.dispose()
+    for (const p of this.players.values()) p.dispose()
+    this.layers = []
+    this.players.clear()
+    this.voiceLayer.clear()
+    this.loaded = false
+  }
+
   private samplerFor(velocity: number): Tone.Sampler | undefined {
     return (this.layers.find((l) => velocity <= l.layer.maxVelocity) ?? this.layers.at(-1))?.sampler
   }
@@ -77,6 +101,7 @@ export class Piano {
     const gain = 1 - VELTRACK + VELTRACK * v * v
     sampler.triggerAttack(hz(note), now, gain)
     this.voiceLayer.set(note, sampler)
+    if (this.bendCents) this.detuneSources(sampler, note)
     return now
   }
 
@@ -130,6 +155,25 @@ export class Piano {
     this.output.volume.value = db
   }
 
+  /**
+   * Pitch bend for the player's own notes, in semitones (off by default: a real piano has none).
+   * Tone.Sampler keeps its playing sources privately, so this reaches in and sets the
+   * native detune on each one; if Tone's internals change it quietly does nothing.
+   */
+  setBend(semitones: number) {
+    this.bendCents = Math.round(semitones * 100)
+    for (const [note, sampler] of this.voiceLayer) this.detuneSources(sampler, note)
+  }
+
+  private detuneSources(sampler: Tone.Sampler, note: number) {
+    try {
+      const active = (sampler as unknown as { _activeSources: Map<number, { _source?: AudioBufferSourceNode }[]> })._activeSources
+      for (const src of active.get(note) ?? []) src._source?.detune.setTargetAtTime(this.bendCents, Tone.immediate(), 0.005)
+    } catch {
+      /* internals moved: bend unavailable */
+    }
+  }
+
   private release(note: number) {
     const sampler = this.voiceLayer.get(note)
     if (!sampler) return
@@ -157,5 +201,10 @@ export class PlaybackVoice {
   stopAll() {
     const now = Tone.immediate()
     for (const { sampler } of this.samplers) sampler.releaseAll(now)
+  }
+
+  dispose() {
+    for (const { sampler } of this.samplers) sampler.dispose()
+    this.panner.dispose()
   }
 }

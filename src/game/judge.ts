@@ -1,4 +1,4 @@
-import { GRADING } from '@/grading/grading.config'
+import { liveWindows } from '@/grading/judging'
 import type { Chart, ChartNote } from './chart'
 
 export type JudgmentKind = 'perfect' | 'great' | 'good' | 'miss' | 'wrong'
@@ -29,7 +29,7 @@ export class LiveJudge {
   constructor(
     readonly chart: Chart,
     readonly waitMode = false,
-    private cfg = GRADING.live,
+    private cfg: ReturnType<typeof liveWindows> = liveWindows(),
   ) {
     this.state = chart.notes.map(() => ({ status: 'pending' as const }))
   }

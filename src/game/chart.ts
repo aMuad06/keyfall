@@ -1,6 +1,7 @@
 import { beatToSeconds, bpmAt } from '@/songs/load'
 import type { Hand, Song } from '@/songs/types'
 import { GRADING } from '@/grading/grading.config'
+import { judging } from '@/grading/judging'
 import type { RefNote } from '@/grading/types'
 import { lowestFor, planZones, settingFor } from '@/songs/zones'
 
@@ -147,7 +148,7 @@ export function buildChart(song: Song, o: ChartOptions): Chart {
       label: `Measure ${measureLabel(song, n.measure)}, beat ${+beatIn.toFixed(2)}`,
       inRange,
       active,
-      judged: inRange && active,
+      judged: inRange && active && !(n.ornament && judging().ornaments === 'lenient'),
       lowest: zone.lowest,
     })
   }

@@ -53,7 +53,8 @@ function DeviceCard() {
   const connected = s.midiStatus === 'connected'
 
   return (
-    <Card>
+    // Shine border: the one Magic UI accent on this screen, only while connected.
+    <Card className={connected && !s.calibrating ? 'shine-border' : undefined}>
       <CardHeader>
         <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
           <Cable className="size-5" />
@@ -78,7 +79,7 @@ function DeviceCard() {
   )
 }
 
-function PortPicker() {
+export function PortPicker() {
   const { ports, manualPortName, autoPortId } = useDevice()
   const autoName = ports.find((p) => p.id === autoPortId)?.name
   return (
@@ -106,7 +107,7 @@ function PortPicker() {
   )
 }
 
-function Calibration() {
+export function Calibration() {
   const { calibrating, lowestNote, profile, calibrationMessage } = useDevice()
 
   if (calibrating) {
@@ -204,7 +205,7 @@ function SoundCard() {
     <Card>
       <CardHeader className="pb-0">
         <CardTitle className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-          <Volume2 className="size-4" /> Piano
+          <Volume2 className="size-4" /> Sound
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
@@ -218,7 +219,7 @@ function SoundCard() {
         {audioStatus === 'ready' && (
           <>
             <label htmlFor="volume" className="flex justify-between text-[15px]">
-              <span>Volume</span>
+              <span>Master volume</span>
               <span className="tabular text-muted-foreground">{masterDb <= -40 ? 'muted' : `${masterDb} dB`}</span>
             </label>
             <Slider
@@ -229,7 +230,7 @@ function SoundCard() {
               value={[masterDb]}
               onValueChange={([v]) => setMasterVolume(v)}
               onValueCommit={([v]) => setMasterVolume(v, true)}
-              aria-label="Piano volume"
+              aria-label="Master volume"
             />
           </>
         )}
@@ -238,7 +239,7 @@ function SoundCard() {
   )
 }
 
-function TimingCard() {
+export function TimingCard() {
   const { inputOffsetMs, audioOffsetMs, bufferMode, overlay } = useDevice()
   return (
     <Card>

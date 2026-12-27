@@ -13,6 +13,9 @@ import { resetLiveInput } from '@/game/live-input'
 import { useDevice, type Route } from '@/store/device'
 import { loadSetting, saveSetting } from '@/store/persist'
 import { loadGamePrefs } from '@/store/game'
+import { loadSettings, registerSettingEffects, useSettings } from '@/store/settings'
+import * as Tone from 'tone'
+import { installControls } from '@/midi/controls'
 
 type DeviceSettings = { manualPortName: string | null; lowestNote: number | null }
 type AudioSettings = { masterDb: number; metronomeDb: number; bufferMode: BufferMode }
@@ -24,6 +27,7 @@ export let metronome: Metronome
 let range: RangeTracker
 let midi: MidiManager
 let started = false
+let bendOn = false
 
 const sampleBase = new URL('samples/salamander', document.baseURI).toString()
 
@@ -38,6 +42,8 @@ export async function startRuntime() {
   const latency = await loadSetting<LatencySettings>('latency', { inputOffsetMs: null, audioOffsetMs: 0 })
   const setupSeen = await loadSetting<boolean>('setupSeen', false)
   await loadGamePrefs()
+  await loadSettings()
+  installControls()
   if (!setupSeen) useDevice.setState({ route: 'setup' })
 
   // The buffer size is fixed when the context is created, so it applies from launch.
@@ -58,6 +64,13 @@ export async function startRuntime() {
     audioOffsetMs: latency.audioOffsetMs,
   })
   applyVolume(audio.masterDb)
+  registerSettingEffects({
+    pianoDb: (db) => piano.setVolumeDb(db <= -40 ? -Infinity : db),
+    pitchBend: (on) => {
+      bendOn = on
+      if (!on) piano.setBend(0)
+    },
+  })
 
   // 1. Sound comes first: every note reaches the piano before any other logic runs.
   inputBus.setAudioHandler((e) => {
@@ -67,7 +80,8 @@ export async function startRuntime() {
       if (scheduledAt !== null) latencyMonitor.record(e.time, handlerTime, scheduledAt)
     } else if (e.type === 'noteoff') piano.noteOff(e.note)
     else if (e.type === 'cc' && e.controller === CC_SUSTAIN) piano.setPedal(isPedalDown(e.value))
-    // Pitch bend and mod wheel are ignored: a real piano has neither.
+    // Pitch bend only when switched on in Settings (±2 semitones). The mod wheel is always ignored.
+    else if (e.type === 'pitchbend' && bendOn) piano.setBend(e.value * 2)
   })
 
   // 2. Calibration and the "press any key" indicator.
@@ -106,10 +120,16 @@ export async function startRuntime() {
   await Promise.all([midi.start(), loadPiano()])
 }
 
+/** Settings → Sound: load the samples again (after changing sample quality). */
+export async function reloadPiano() {
+  useDevice.setState({ audioStatus: 'loading', audioProgress: 0 })
+  await loadPiano()
+}
+
 async function loadPiano() {
   try {
     await resumeAudio()
-    await piano.load(sampleBase, ({ loaded, total }) => useDevice.setState({ audioProgress: loaded / total }))
+    await piano.load(sampleBase, ({ loaded, total }) => useDevice.setState({ audioProgress: loaded / total }), useSettings.getState().sampleQuality)
     useDevice.setState({ audioStatus: 'ready', audioProgress: 1 })
   } catch (err) {
     console.error('Piano failed to load', err)
@@ -117,9 +137,9 @@ async function loadPiano() {
   }
 }
 
-/** -40 dB on the slider means muted. */
+/** Master volume: everything the app plays (piano, playback, metronome). -40 dB on the slider means muted. */
 function applyVolume(db: number) {
-  piano.setVolumeDb(db <= -40 ? -Infinity : db)
+  Tone.getDestination().volume.value = db <= -40 ? -Infinity : db
 }
 
 function silence() {

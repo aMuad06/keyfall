@@ -1,3 +1,4 @@
+import { HAND, P } from '@/theme/palette'
 import { audioClockOffsetMs, audioContext, outputDelaySec } from '@/audio/context'
 import { CC_SUSTAIN, isPedalDown } from '@/midi/messages'
 import { inputBus, type BusEvent } from '@/midi/bus'
@@ -40,8 +41,8 @@ export type Effects = {
   failure: { midi: number; kind: 'wrong' | 'miss'; t: number } | null
 }
 
-export const HAND_COLORS = { R: '#56b4e9', L: '#e69f00' } as const
-export const WRONG_COLOR = '#c8424c'
+/** Live theme colours (see src/theme/palette.ts). */
+export { HAND as HAND_COLORS } from '@/theme/palette'
 const END_PAD_MS = 900
 
 /**
@@ -212,7 +213,7 @@ export class GameSession {
     if (this.phase === 'ready') {
       const first = this.judge.nextChord()
       if (!first?.some((n) => n.midi === e.note)) {
-        this.effects.keys.set(e.note, { color: WRONG_COLOR, wrong: true })
+        this.effects.keys.set(e.note, { color: P.wrong, wrong: true })
         this.effects.ghosts.push({ midi: e.note, t: this.readyAt })
         this.o.onWrong?.(e.note, first ?? [])
         return
@@ -230,12 +231,12 @@ export class GameSession {
     this.open.set(e.note, { midi: e.note, onMs: t, offMs: t, velocity: e.velocity })
     this.effects.labels.push({ midi: e.note, kind: j.kind, t })
     if (j.kind === 'wrong') {
-      this.effects.keys.set(e.note, { color: WRONG_COLOR, wrong: true })
+      this.effects.keys.set(e.note, { color: P.wrong, wrong: true })
       this.effects.ghosts.push({ midi: e.note, t })
       this.o.onWrong?.(e.note, due)
       if (this.o.mode === 'classic') this.fail(e.note, 'wrong', t)
     } else {
-      this.effects.keys.set(e.note, { color: HAND_COLORS[j.note!.hand], wrong: false })
+      this.effects.keys.set(e.note, { color: HAND[j.note!.hand], wrong: false })
       this.o.onHit?.(j.note!, due)
     }
   }

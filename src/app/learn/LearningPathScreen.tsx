@@ -46,7 +46,7 @@ const DOT: Record<string, string> = {
   partial: 'bg-success/45',
   skipped: 'bg-success/25',
   current: 'bg-primary ring-2 ring-primary/30',
-  todo: 'bg-white/12',
+  todo: 'bg-ink/12',
 }
 
 export function runStep(step: Step | null) {
@@ -164,7 +164,7 @@ export function LearningPathScreen({ songId }: { songId: string }) {
             <ChainToggle />
           </div>
         </div>
-        <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-white/8" aria-label="How much of the song is connected">
+        <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-ink/8" aria-label="How much of the song is connected">
           <div
             className="h-full rounded-full bg-success/70"
             style={{
@@ -227,7 +227,7 @@ function PartTile(props: { part: Part; progress: SongProgress; plan: LearningPla
     <button
       onClick={props.onClick}
       className={`group flex min-w-[86px] shrink-0 flex-col gap-2 rounded-lg border p-2.5 text-left transition-colors ${
-        props.selected ? 'border-primary bg-primary/10' : props.current ? 'border-primary/50 bg-white/[0.04]' : 'border-white/8 bg-white/[0.02] hover:bg-white/[0.05]'
+        props.selected ? 'border-primary bg-primary/10' : props.current ? 'border-primary/50 bg-ink/[0.04]' : 'border-ink/8 bg-ink/[0.02] hover:bg-ink/[0.05]'
       }`}
       style={{ flexGrow: props.grow * 100, flexBasis: 0 }}
       aria-pressed={props.selected}
@@ -264,7 +264,7 @@ function ChainToggle() {
         <button
           key={c}
           onClick={() => setChaining(c)}
-          className={`rounded-md px-2 py-0.5 ${plan.chaining === c ? 'bg-secondary text-foreground' : 'hover:bg-white/5'}`}
+          className={`rounded-md px-2 py-0.5 ${plan.chaining === c ? 'bg-secondary text-foreground' : 'hover:bg-ink/5'}`}
         >
           {c === 'forward' ? 'Forward' : 'Backward'}
         </button>
@@ -313,7 +313,7 @@ function SessionCard() {
         {session.blocks.map((b, i) => (
           <li key={i} className={`flex items-center justify-between gap-2 ${i === session.index ? 'text-foreground' : i < session.index ? 'text-muted-foreground line-through' : 'text-muted-foreground'}`}>
             <span className="flex items-center gap-1.5">
-              {i < session.index ? <Check className="size-3.5 text-success" /> : <span className={`size-1.5 rounded-full ${i === session.index ? 'bg-primary' : 'bg-white/20'}`} />}
+              {i < session.index ? <Check className="size-3.5 text-success" /> : <span className={`size-1.5 rounded-full ${i === session.index ? 'bg-primary' : 'bg-ink/20'}`} />}
               {b.kind === 'new' && b.partId ? `New work: ${shortName(plan.parts.find((p) => p.id === b.partId) ?? plan.parts[0])}` : b.label}
             </span>
             <span className="tabular-nums">~{b.minutes} min</span>
@@ -374,14 +374,14 @@ function PartDetail({ part }: { part: Part }) {
 
         <div>
           <h3 className="mb-2 text-[13px] font-medium text-muted-foreground">Stages</h3>
-          <ul className="flex flex-col divide-y divide-white/5 rounded-lg border border-white/8">
+          <ul className="flex flex-col divide-y divide-ink/5 rounded-lg border border-ink/8">
             {STAGES.map((s) => {
               const passed = pp.passed[s.n]
               const best = pp.bestCloseness[String(s.n)]
               const isCur = pp.stage === s.n && !passed
               return (
                 <li key={s.n} className="flex items-center gap-3 px-3 py-2 text-[14px]">
-                  <span className={`grid size-5 place-items-center rounded-full text-[11px] ${passed ? 'bg-success/20 text-success' : isCur ? 'bg-primary/20 text-primary' : 'bg-white/5 text-muted-foreground'}`}>
+                  <span className={`grid size-5 place-items-center rounded-full text-[11px] ${passed ? 'bg-success/20 text-success' : isCur ? 'bg-primary/20 text-primary' : 'bg-ink/5 text-muted-foreground'}`}>
                     {passed ? <Check className="size-3" /> : s.n}
                   </span>
                   <span className="flex-1">{s.label}</span>
@@ -416,7 +416,7 @@ function PartDetail({ part }: { part: Part }) {
                           ? 'bg-primary text-primary-foreground'
                           : t < pp.ladderTempoPct[h] && t >= LEARNING.ladder.start
                             ? 'bg-primary/20 text-primary'
-                            : 'bg-white/5 text-muted-foreground'
+                            : 'bg-ink/5 text-muted-foreground'
                       }`}
                     >
                       {t}
@@ -447,7 +447,7 @@ function PartDetail({ part }: { part: Part }) {
           ) : pp.troubleSpots.length ? (
             <ul className="flex flex-col gap-1.5">
               {pp.troubleSpots.map((s) => (
-                <li key={s.measure} className="flex items-center justify-between rounded-lg border border-white/8 px-3 py-2 text-[14px]">
+                <li key={s.measure} className="flex items-center justify-between rounded-lg border border-ink/8 px-3 py-2 text-[14px]">
                   <span>
                     m. {measureLabel(song, s.measure)}, beat {s.beat + 1}: wrong in {s.errorRuns} of the last {LEARNING.drill.window} runs
                   </span>
@@ -484,7 +484,7 @@ function PartDetail({ part }: { part: Part }) {
           </p>
         </div>
 
-        <div className="rounded-lg border border-white/8 bg-white/[0.02] p-4">
+        <div className="rounded-lg border border-ink/8 bg-ink/[0.02] p-4">
           <h3 className="mb-2 font-display font-semibold">Coaching</h3>
           <dl className="flex flex-col gap-2 text-[14px]">
             {card.lines.map((l) => (
@@ -503,7 +503,7 @@ function PartDetail({ part }: { part: Part }) {
 function LinkRow({ label, step, done, best }: { label: string; step: Step | null; done: boolean; best?: number }) {
   return (
     <li className="flex items-center gap-3 px-3 py-2 text-[14px]">
-      <span className={`grid size-5 place-items-center rounded-full ${done ? 'bg-success/20 text-success' : 'bg-white/5 text-muted-foreground'}`}>
+      <span className={`grid size-5 place-items-center rounded-full ${done ? 'bg-success/20 text-success' : 'bg-ink/5 text-muted-foreground'}`}>
         {done ? <Check className="size-3" /> : step ? <ArrowRight className="size-3" /> : <Lock className="size-3" />}
       </span>
       <span className="flex-1">

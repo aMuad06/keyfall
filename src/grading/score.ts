@@ -1,3 +1,4 @@
+import { holdSlope, timingZeroAtMs } from './judging'
 import { alignAttempt, type Alignment, type Match } from './align'
 import { GRADING, gradeFor, type Grade } from './grading.config'
 import type { PlayedNote, RefNote } from './types'
@@ -52,7 +53,7 @@ export type Report = {
 function heldScore(m: Match) {
   const written = m.ref.offMs - m.ref.onMs
   const held = Math.max(1, m.played.offMs - m.played.onMs)
-  return clamp01(1 - Math.abs(Math.log2(held / written)))
+  return clamp01(1 - holdSlope() * Math.abs(Math.log2(held / written)))
 }
 
 const pedalDownAt = (pedal: GradeInput['pedal'], t: number) => pedal.some((p) => p.downAt <= t && t <= p.upAt)
@@ -64,7 +65,7 @@ function subScores(refs: RefNote[], a: Alignment, extras: number) {
   const matches = a.matches.filter((m) => set.has(m.ref.id))
   const notes = refs.length ? matches.length / refs.length : 1
 
-  let timing = matches.length ? mean(matches.map((m) => clamp01(1 - Math.abs(m.rawErrorMs) / cfg.timing.zeroAtMs))) : 0
+  let timing = matches.length ? mean(matches.map((m) => clamp01(1 - Math.abs(m.rawErrorMs) / timingZeroAtMs()))) : 0
   // Chords: matched notes sharing a reference onset should start together.
   const chords = new Map<number, number[]>()
   for (const m of matches) (chords.get(m.ref.onMs) ?? chords.set(m.ref.onMs, []).get(m.ref.onMs)!).push(m.played.onMs)
@@ -167,7 +168,7 @@ export function gradeAttempt(input: GradeInput): Report {
   for (const ref of a.missed)
     mistakes.push({ cost: (100 * w.notes) / N, measure: ref.measure, text: `${ref.label}: missed ${name(ref.midi)}` })
   for (const m of s.matches) {
-    const tl = (100 * w.timing * (1 - clamp01(1 - Math.abs(m.rawErrorMs) / cfg.timing.zeroAtMs))) / Math.max(1, s.matches.length)
+    const tl = (100 * w.timing * (1 - clamp01(1 - Math.abs(m.rawErrorMs) / timingZeroAtMs()))) / Math.max(1, s.matches.length)
     if (Math.abs(m.rawErrorMs) >= 50)
       mistakes.push({
         cost: tl,

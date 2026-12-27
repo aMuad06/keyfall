@@ -3,6 +3,7 @@ import { drawKeyboard, readKeyboardStyle, type KeyHighlight, type LabelMode } fr
 import { keyAt, layoutKeys } from '@/game/keyboard-layout'
 import { liveInput } from '@/game/live-input'
 import { virtualMidi } from '@/midi/bus'
+import { P } from '@/theme/palette'
 
 type Props = {
   lowest: number
@@ -12,9 +13,6 @@ type Props = {
   /** Dev only: clicking keys sends MIDI through the same path as a real keyboard. */
   interactive?: boolean
 }
-
-/** Free-play highlight. During songs, keys will light in the hand colour or wrong-note red. */
-const PRESSED = '#f2b544'
 
 /**
  * Canvas keyboard mirror. A rAF loop redraws only when the live input snapshot
@@ -48,7 +46,7 @@ export function KeyboardMirror({ lowest, count, labels = 'c-only', className, in
       if (drawnVersion !== liveInput.version && size.w > 0) {
         pressed.clear()
         for (const [note, velocity] of liveInput.down) {
-          pressed.set(note, { color: PRESSED, strength: velocity / 127 })
+          pressed.set(note, { color: P.primary, strength: velocity / 127 })
         }
         drawKeyboard(ctx, { lowest, count, width: size.w, height: size.h, style, labels, pressed })
         drawnVersion = liveInput.version

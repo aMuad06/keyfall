@@ -17,6 +17,7 @@ import { LearningPathScreen } from './learn/LearningPathScreen'
 import { PartsEditor } from './learn/PartsEditor'
 import { navigate, toggleOverlay } from './runtime'
 import { LibraryScreen } from './library/LibraryScreen'
+import { SettingsScreen } from './SettingsScreen'
 import { openScoreCheck, useLibrary } from '@/songs/library'
 
 const DEV = import.meta.env.DEV
@@ -65,6 +66,7 @@ export function App() {
           {route === 'setup' && <SetupScreen />}
           {route === 'report' && <ReportScreen />}
           {route === 'library' && <LibraryScreen />}
+          {route === 'settings' && <SettingsScreen />}
           {route === 'learn' && <LearningPathScreen key={songId} songId={songId} />}
           {route === 'parts' && <PartsEditor key={songId} songId={songId} />}
         </main>
@@ -116,7 +118,7 @@ function StatusBar() {
           <span className={`size-2 rounded-full ${dot}`} aria-hidden />
           {label}
         </span>
-        <Button variant="ghost" size="icon" aria-label="Settings" disabled>
+        <Button variant="ghost" size="icon" aria-label="Settings" onClick={() => navigate('settings')}>
           <Settings />
         </Button>
       </div>

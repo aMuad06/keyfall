@@ -1,3 +1,4 @@
+import * as Tone from 'tone'
 import { audioContext } from './context'
 
 /**
@@ -11,7 +12,8 @@ export class Metronome {
   constructor() {
     const ctx = audioContext()
     this.bus = ctx.createGain()
-    this.bus.connect(ctx.destination)
+    // Through Tone's destination so the master volume covers the click too.
+    Tone.connect(this.bus, Tone.getDestination())
   }
 
   setVolumeDb(db: number) {

@@ -375,7 +375,7 @@ function TitleFields({ title, composer, onSave }: { title: string; composer: str
   const [t, setT] = useState(title)
   const [c, setC] = useState(composer)
   const save = () => onSave(t, c)
-  const cls = 'rounded-md border border-transparent bg-transparent px-1 -mx-1 outline-none hover:border-white/10 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40'
+  const cls = 'rounded-md border border-transparent bg-transparent px-1 -mx-1 outline-none hover:border-ink/10 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40'
   return (
     <div className="flex items-baseline gap-2">
       <span className="font-semibold text-muted-foreground">Score Check ·</span>

@@ -96,9 +96,9 @@ function SongCard({ entry, current }: { entry: LibraryEntry; current: boolean })
     navigate('score-check')
   }
   return (
-    <div className={`flex flex-col gap-3 rounded-xl border p-4 ${current ? 'border-primary/50 bg-white/[0.04]' : 'border-white/8 bg-white/[0.02]'}`}>
+    <div className={`flex flex-col gap-3 rounded-xl border p-4 ${current ? 'border-primary/50 bg-ink/[0.04]' : 'border-ink/8 bg-ink/[0.02]'}`}>
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 rounded-md bg-white/[0.06] p-2 text-muted-foreground">
+        <span className="mt-0.5 rounded-md bg-ink/[0.06] p-2 text-muted-foreground">
           <Icon className="size-4" />
         </span>
         <div className="min-w-0 flex-1">
