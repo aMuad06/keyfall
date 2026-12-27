@@ -23,8 +23,10 @@ export type SessionOptions = {
   onFail?: (s: GameSession) => void
   /** One-hand runs only: the app plays the other hand softly. Never graded. */
   accompany?: Accompaniment | null
-  /** A correct hit: evidence of where the keyboard's range is. */
-  onHit?: (n: ChartNote) => void
+  /** A correct hit, with the notes that were due: evidence of where the keyboard's range is. */
+  onHit?: (n: ChartNote, due: ChartNote[]) => void
+  /** A wrong key, with the notes that were due: an octave-off press shows where the range is. */
+  onWrong?: (midi: number, due: ChartNote[]) => void
   /** Recorded on the Attempt (Learning Path steps). */
   step?: Attempt['step']
 }
@@ -212,6 +214,7 @@ export class GameSession {
       if (!first?.some((n) => n.midi === e.note)) {
         this.effects.keys.set(e.note, { color: WRONG_COLOR, wrong: true })
         this.effects.ghosts.push({ midi: e.note, t: this.readyAt })
+        this.o.onWrong?.(e.note, first ?? [])
         return
       }
       // The start tile: this press is time zero for the chord it belongs to.
@@ -222,16 +225,18 @@ export class GameSession {
     }
 
     const t = this.eventTime(e)
+    const due = this.judge.nextChord() ?? []
     const j = this.judge.noteOn(e.note, t)
     this.open.set(e.note, { midi: e.note, onMs: t, offMs: t, velocity: e.velocity })
     this.effects.labels.push({ midi: e.note, kind: j.kind, t })
     if (j.kind === 'wrong') {
       this.effects.keys.set(e.note, { color: WRONG_COLOR, wrong: true })
       this.effects.ghosts.push({ midi: e.note, t })
+      this.o.onWrong?.(e.note, due)
       if (this.o.mode === 'classic') this.fail(e.note, 'wrong', t)
     } else {
       this.effects.keys.set(e.note, { color: HAND_COLORS[j.note!.hand], wrong: false })
-      this.o.onHit?.(j.note!)
+      this.o.onHit?.(j.note!, due)
     }
   }
 

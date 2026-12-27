@@ -46,7 +46,7 @@ function OctaveCheck({ chart, deviceSetting }: { chart: Chart; deviceSetting: nu
           ? 'Your keyboard is already there.'
           : deviceSetting === null
             ? 'Set the octave buttons so the LEDs match, then play the first tile: Keyfall checks the notes it receives.'
-            : `${pressInstruction(deviceSetting, first.setting)}. Keyfall confirms it from the first note you play.`}
+            : `Keyfall last saw your GX49 at ${settingLabel(deviceSetting).toLowerCase()}. ${pressInstruction(deviceSetting, first.setting)}; Keyfall confirms it from the first note you play.`}
         {chart.zones.length > 1 && <> {describeZones(chart)}</>}
         {chart.outOfRange > 0 && <> {chart.outOfRange} note{chart.outOfRange > 1 ? 's' : ''} won't fit on the keyboard here: shown at the edge, not scored.</>}
       </p>

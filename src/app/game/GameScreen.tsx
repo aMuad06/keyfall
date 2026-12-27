@@ -18,6 +18,7 @@ import { errorSpots } from '@/learning/spots'
 import { useDevice } from '@/store/device'
 import { loadAttempts, saveAttempt, useGame, type GamePrefs } from '@/store/game'
 import { continueStep, device, loadLearning, recordOutcome, setActiveStep, useLearning } from '@/store/learning'
+import { RangeVotes } from '@/midi/range'
 import { confirmRange, expectRanges, getAccompaniment, metronome, navigate, piano } from '../runtime'
 import { Overlay, PreRunCard, SetupPanel, StepResultOverlay } from './panels'
 
@@ -89,8 +90,8 @@ export function GameScreen({ songId }: { songId: string }) {
   const listenQueue = useRef<HandSel[]>([])
   const devSetting = lowestNote === null || calibrating ? null : settingFor(lowestNote, base)
   const oneHand = !!active && active.hands !== 'both'
-  const viewRef = useRef({ labels: prefs.labels, visibleSec: prefs.visibleSec, overlay, devSetting, hideOther: false })
-  viewRef.current = { labels: prefs.labels, visibleSec: prefs.visibleSec, overlay, devSetting, hideOther: oneHand && lprefs.hideOther }
+  const viewRef = useRef({ labels: prefs.labels, visibleSec: prefs.visibleSec, overlay, devSetting, hideOther: false, cardOpen: true })
+  viewRef.current = { labels: prefs.labels, visibleSec: prefs.visibleSec, overlay, devSetting, hideOther: oneHand && lprefs.hideOther, cardOpen: panel !== 'running' }
 
   useEffect(() => {
     loadLearning(songId)
@@ -115,12 +116,21 @@ export function GameScreen({ songId }: { songId: string }) {
       preview && cfg ? new GameSession({ chart: preview, mode: cfg.mode, countIn: cfg.countIn, inputOffsetMs: 0, audioOffsetMs: 0, piano, metronome, onFinish: () => {} }) : null
   }, [preview]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const onHit = useCallback((n: ChartNote) => {
-    // A correct note only reachable in this zone proves where the keyboard is.
+  // Where the GX49's range is, read from each press against the notes that were due (see
+  // RangeVotes). rangeSeenAt marks when the evidence last settled, so the "wrong octave" banner
+  // waits for real evidence after a change line.
+  const votesRef = useRef(new RangeVotes())
+  const rangeSeenAt = useRef(-Infinity)
+  const onPress = useCallback((midi: number, due: ChartNote[]) => {
+    const lowest = votesRef.current.push(midi, due)
+    if (lowest === null) return
     const d = useDevice.getState()
-    const lo = d.lowestNote
-    if (lo !== n.lowest && (lo === null || n.midi < lo || n.midi > lo + d.profile.keyCount - 1)) confirmRange(n.lowest)
+    if (Math.abs(settingFor(lowest, d.profile.defaultLowestNote)) > 3) return
+    rangeSeenAt.current = sessionRef.current?.now() ?? -Infinity
+    if (d.lowestNote !== lowest || d.calibrating) confirmRange(lowest)
   }, [])
+  const onHit = useCallback((n: ChartNote, due: ChartNote[]) => onPress(n.midi, due), [onPress])
+  const onWrong = onPress
 
   const startRunRef = useRef<(m?: GameMode, hands?: HandSel) => void>(() => {})
 
@@ -217,6 +227,8 @@ export function GameScreen({ songId }: { songId: string }) {
       }
       const lp = useLearning.getState().prefs
       sessionRef.current?.dispose()
+      votesRef.current.reset()
+      rangeSeenAt.current = -Infinity
       const session = new GameSession({
         chart,
         mode,
@@ -227,6 +239,7 @@ export function GameScreen({ songId }: { songId: string }) {
         metronome,
         onFinish,
         onHit,
+        onWrong,
         accompany: step?.accompaniment && lp.accompaniment && chart.hands !== 'both' && mode !== 'listen' ? getAccompaniment() : null,
         step: step ? { kind: step.kind, partId: step.partId, stage: step.stage } : undefined,
       })
@@ -235,7 +248,7 @@ export function GameScreen({ songId }: { songId: string }) {
       setListening(mode === 'listen' ? hands : null)
       setPanel('running')
     },
-    [onFinish, onHit],
+    [onFinish, onHit, onWrong],
   )
   startRunRef.current = startRun
 
@@ -301,6 +314,8 @@ export function GameScreen({ songId }: { songId: string }) {
         labels: v.labels,
         deviceSetting: v.devSetting,
         hideOther: v.hideOther,
+        cardOpen: v.cardOpen,
+        rangeSeenAt: rangeSeenAt.current,
         pressed: liveInput.down,
         pedalDown: liveInput.pedal,
         outlines: v.overlay,

@@ -75,3 +75,40 @@ export class RangeTracker {
     return { kind: 'out-of-range', note }
   }
 }
+
+/**
+ * Where the keyboard's range is, read from the notes played against the notes that were due.
+ * The player presses the key a tile is drawn over, so a press that sends the due note, or a
+ * whole number of octaves away from it, says where the octave buttons are. Each press votes
+ * for every range that would explain it (an octave doubling explains two), and the range with
+ * the most votes over the last few presses wins.
+ */
+export class RangeVotes {
+  private recent: number[][] = []
+  constructor(
+    readonly window = 3,
+    readonly maxOctaves = 3,
+  ) {}
+
+  reset() {
+    this.recent = []
+  }
+
+  /** Record one press; returns the range's lowest note once the evidence settles on one. */
+  push(midi: number, due: { midi: number; lowest: number }[]): number | null {
+    const cands = new Set<number>()
+    for (const n of due) {
+      const d = midi - n.midi
+      if (d % 12 === 0 && Math.abs(d) <= 12 * this.maxOctaves) cands.add(n.lowest + d)
+    }
+    if (!cands.size) return null
+    this.recent.push([...cands])
+    if (this.recent.length > this.window) this.recent.shift()
+    const tally = new Map<number, number>()
+    for (const c of this.recent) for (const lo of c) tally.set(lo, (tally.get(lo) ?? 0) + 1)
+    const ranked = [...tally].sort((a, b) => b[1] - a[1])
+    const [best, votes] = ranked[0]
+    if (votes < 2 || (ranked[1] && ranked[1][1] === votes)) return null
+    return best
+  }
+}

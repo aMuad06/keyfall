@@ -13,6 +13,10 @@ export type StageView = {
   deviceSetting: number | null
   /** One-hand runs: hide the other hand's outlines instead of showing them faintly. */
   hideOther?: boolean
+  /** A card covers the top of the highway (it shows the octave check itself): no banners. */
+  cardOpen?: boolean
+  /** Song time of the last note that told us where the keyboard is. */
+  rangeSeenAt?: number
   pressed: ReadonlyMap<number, number> // live keys -> velocity
   pedalDown: boolean
   outlines: boolean
@@ -212,15 +216,16 @@ export function drawStage(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
   }
 
   // --- range banners: an octave change coming up, the keyboard on the wrong octave, notes off the keys ---
-  if (session.mode !== 'listen') {
+  if (session.mode !== 'listen' && !v.cardOpen) {
     const zone = zoneAt(chart, now)
     const next = chart.zones.find((z) => z.start > now)
     const lead = next ? next.start - now : Infinity
+    const dev = knownSetting(v, now)
     if (next && lead < Math.max(4000, chart.beatMs * 4)) {
       const secs = Math.max(0, lead / 1000)
       pill(ctx, stage, 12, `${pressInstruction(zone.setting, next.setting)} at the dashed line · ${secs.toFixed(1)} s`, 'amber')
-    } else if (v.deviceSetting !== null && v.deviceSetting !== zone.setting && session.phase !== 'finished') {
-      pill(ctx, stage, 12, `Your GX49 seems to be at ${settingLabel(v.deviceSetting).toLowerCase()}. ${pressInstruction(v.deviceSetting, zone.setting)}.`, 'amber')
+    } else if (dev !== null && dev !== zone.setting && session.phase !== 'finished') {
+      pill(ctx, stage, 12, `Your GX49 seems to be at ${settingLabel(dev).toLowerCase()}. ${pressInstruction(dev, zone.setting)}.`, 'amber')
     } else {
       const upcoming = chart.notes.find((n) => n.active && !n.inRange && n.start > now && n.start < now + 3000)
       if (upcoming) {
@@ -451,7 +456,7 @@ function drawControlStrip(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
   // Octave LEDs: -3..+3, lit at the setting this part of the song needs; a ring marks the
   // keyboard's detected setting when it differs.
   const oct = zoneAt(v.session.chart, v.session.now()).setting
-  const dev = v.deviceSetting
+  const dev = knownSetting(v, v.session.now())
   const ledY = y + h * 0.14
   const span = w * 0.8
   ctx.font = '600 8px -apple-system, sans-serif'
@@ -482,6 +487,17 @@ function drawControlStrip(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
   ctx.beginPath()
   ctx.roundRect(px - 9, py - 6, 18, 10, [5, 5, 2, 2])
   ctx.fill()
+}
+
+/**
+ * The keyboard's octave setting as far as the notes show it. Just past a change line nothing
+ * has been played in the new zone yet, so the old reading says nothing either way.
+ */
+function knownSetting(v: StageView, now: number): number | null {
+  const chart = v.session.chart
+  const zone = zoneAt(chart, now)
+  if (v.deviceSetting === null) return null
+  return zone.start <= chart.zones[0].start || (v.rangeSeenAt ?? -Infinity) >= zone.start ? v.deviceSetting : null
 }
 
 function pill(ctx: CanvasRenderingContext2D, stage: Stage, y: number, msg: string, tone: 'amber' | 'muted') {

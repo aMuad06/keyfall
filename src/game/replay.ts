@@ -10,6 +10,9 @@ export type ReplayOptions = {
   holdFactor?: number
   /** Replace every Nth note with the key a semitone up. */
   wrongEvery?: number
+  /** A player who never touches the octave buttons: every note comes from the key under its
+   *  tile, with the keyboard's lowest note fixed here. */
+  stuckLowest?: number
 }
 
 /**
@@ -18,7 +21,7 @@ export type ReplayOptions = {
  * grades as perfect. Start the run first (phase 'ready').
  */
 export function replay(session: GameSession, o: ReplayOptions = {}): Promise<void> {
-  const { lateMs = 0, speed = 1, holdFactor = 1, wrongEvery = 0 } = o
+  const { lateMs = 0, speed = 1, holdFactor = 1, wrongEvery = 0, stuckLowest } = o
   const notes = session.chart.notes.filter((n) => n.judged)
   if (!notes.length || session.phase !== 'ready') return Promise.resolve()
   const first = notes[0].start
@@ -32,7 +35,8 @@ export function replay(session: GameSession, o: ReplayOptions = {}): Promise<voi
   notes.forEach((n, i) => {
     const on = t0 + (n.start - first) / speed + (n.chord === firstChord ? 0 : lateMs)
     const off = on + ((n.end - n.start) * holdFactor) / speed
-    const midi = wrongEvery && i > 0 && i % wrongEvery === 0 ? n.midi + 1 : n.midi
+    const written = stuckLowest === undefined ? n.midi : n.midi - n.lowest + stuckLowest
+    const midi = wrongEvery && i > 0 && i % wrongEvery === 0 ? written + 1 : written
     evs.push({ at: on, bytes: [0x90, midi, 80] }, { at: off - 0.01, bytes: [0x80, midi, 0] })
   })
   evs.sort((a, b) => a.at - b.at)
