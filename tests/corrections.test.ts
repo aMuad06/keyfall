@@ -69,3 +69,47 @@ describe('applyXmlFixes', () => {
     expect(out).toContain('<note/>')
   })
 })
+
+describe('cadenza ops', () => {
+  it('parses printed pitch spellings', async () => {
+    const { parsePitch, parseFraction } = await import('@/songs/pitch')
+    expect(['C4', 'E#4', 'Fb4', 'Bb5', 'C#7', 'G##3', 'A♭4', 'B♯3', 'A0'].map(parsePitch)).toEqual([60, 65, 64, 82, 97, 57, 68, 60, 21])
+    expect(parsePitch('H4')).toBeNull()
+    expect(parseFraction('16/7')).toBeCloseTo(16 / 7)
+    expect(parseFraction('0.5')).toBe(0.5)
+  })
+  it('clears measures, then lengthens one and moves everything after it', () => {
+    const s = base()
+    s.pedal = [{ startBeat: 3.5, endBeat: 7 }]
+    s.tempoMap.push({ beat: 6, bpm: 60 })
+    const { song, results } = applyCorrections(s, {
+      version: 1,
+      ops: [
+        { op: 'clear', from: 2, to: 2 },
+        { op: 'length', measure: 2, beats: 7 },
+      ],
+    })
+    expect(results.map((r) => r.ok)).toEqual([true, true])
+    expect(results[0].message).toBe('1 notes')
+    expect(song.measures.map((m) => [m.startBeat, m.durationBeats])).toEqual([[0, 3], [3, 7], [10, 3], [13, 3]])
+    expect(song.notes.find((n) => n.id === 'd')!.startBeat).toBe(10)
+    expect(song.pedal).toEqual([{ startBeat: 3.5, endBeat: 11 }])
+    expect(song.tempoMap.at(-1)).toEqual({ beat: 10, bpm: 60 })
+  })
+  it('writes runs with chords, rests, per-token lengths and tuplet steps', () => {
+    const { song, results } = run([
+      { op: 'clear', from: 2, to: 2 },
+      { op: 'run', measure: 2, beat: 1, hand: 'L', step: 0.5, notes: ['A2+C#3', 'r', 'E#3:1/4', 'A3'] },
+      { op: 'run', measure: 3, beat: 1, hand: 'R', step: '2/3', duration: '1/3', notes: ['C5', 'D5', 'E5'] },
+    ])
+    expect(results.every((r) => r.ok)).toBe(true)
+    const pick = (h: string) => song.notes.filter((n) => n.hand === h && n.id.startsWith('c')).map((n) => [n.midi, +n.startBeat.toFixed(3), +n.durationBeats.toFixed(3)])
+    expect(pick('L')).toEqual([[45, 3, 0.5], [49, 3, 0.5], [53, 4, 0.25], [57, 4.25, 0.5]])
+    expect(pick('R')).toEqual([[72, 6, 0.333], [74, 6.667, 0.333], [76, 7.333, 0.333]])
+  })
+  it('rejects a run with an unreadable pitch and adds nothing', () => {
+    const { song, results } = run([{ op: 'run', measure: 1, beat: 1, hand: 'R', step: 1, notes: ['C4', 'Q9'] }])
+    expect(results[0]).toMatchObject({ ok: false, message: 'cannot read pitch "Q9"' })
+    expect(song.notes).toHaveLength(4)
+  })
+})

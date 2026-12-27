@@ -28,3 +28,34 @@ describe('keyboard layout', () => {
     expect(isBlack(64)).toBe(false)
   })
 })
+
+describe('stage alignment (tiles sit exactly over their keys)', async () => {
+  const { stageLayout, laneRect, tileRect } = await import('@/game/keyboard-layout')
+  const sizes: [number, number][] = [[800, 500], [1024, 640], [1280, 800], [1439.5, 900], [1512, 945], [1920, 1080], [2560, 1440], [3024, 1890]]
+  it.each(sizes)('every lane and tile matches its key at %s×%s', (w, h) => {
+    const stage = stageLayout(w, h, 36, 49)
+    // The drawn keyboard uses layoutKeys over the keys area, translated by keysX.
+    const drawn = layoutKeys(36, 49, stage.keysW)
+    expect(stage.keys).toHaveLength(49)
+    for (const [i, k] of stage.keys.entries()) {
+      const lane = laneRect(stage, k.midi)!
+      expect(lane.x).toBe(drawn[i].x + stage.keysX)
+      expect(lane.w).toBe(drawn[i].w)
+      const tile = tileRect(stage, k.midi, 1000, 1500, 0, 0.3)!
+      expect(tile.x).toBe(k.x)
+      expect(tile.w).toBe(k.w)
+    }
+    // Keys fill the keys area exactly, between the control strip and the pedal lane.
+    const whites = stage.keys.filter((k) => !k.black)
+    expect(whites[0].x).toBe(stage.strip.w)
+    expect(whites.at(-1)!.x + whites.at(-1)!.w).toBeCloseTo(stage.pedal.x, 6)
+  })
+  it('a tile touches the strike line exactly at its start time; height = duration', () => {
+    const stage = stageLayout(1280, 800, 36, 49)
+    const t = tileRect(stage, 60, 2000, 2750, 2000, 0.2)!
+    expect(t.bottom).toBe(stage.strikeY)
+    expect(t.h).toBeCloseTo(150)
+    const earlier = tileRect(stage, 60, 2000, 2750, 1000, 0.2)!
+    expect(stage.strikeY - earlier.bottom).toBeCloseTo(200)
+  })
+})

@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { FileMusic, Settings } from 'lucide-react'
+import { FileMusic, Play, Settings } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
 import { Toaster } from '@/components/ui/sonner'
@@ -10,6 +10,9 @@ import { DebugOverlay } from '@/components/DebugOverlay'
 import { ConnectScreen } from './ConnectScreen'
 import { LatencyScreen } from './LatencyScreen'
 import { ScoreCheck } from './score-check/ScoreCheck'
+import { GameScreen } from './game/GameScreen'
+import { ReportScreen } from './report/ReportScreen'
+import { SetupScreen } from './SetupScreen'
 import { navigate, toggleOverlay } from './runtime'
 
 const DEV = import.meta.env.DEV
@@ -33,6 +36,17 @@ export function App() {
     return installDevKeys(() => displayRange(useDevice.getState()).lowest + 24)
   }, [])
 
+  if (route === 'play') {
+    return (
+      <div className="flex h-full flex-col">
+        <GameScreen songId="mia-sebastian" />
+        {overlay && <DebugOverlay />}
+        <Toaster position="top-center" />
+      </div>
+    )
+  }
+  const mirror = route === 'connect' || route === 'latency'
+
   return (
     <div className="flex h-full flex-col">
       <StatusBar />
@@ -40,15 +54,18 @@ export function App() {
         <ScoreCheck songId="mia-sebastian" />
       ) : (
         <main className="flex min-h-0 flex-1 flex-col overflow-y-auto p-8">
-          {route === 'connect' ? <ConnectScreen /> : <LatencyScreen />}
+          {route === 'connect' && <ConnectScreen />}
+          {route === 'latency' && <LatencyScreen />}
+          {route === 'setup' && <SetupScreen />}
+          {route === 'report' && <ReportScreen />}
         </main>
       )}
-      {DEV && route !== 'score-check' && (
+      {DEV && mirror && (
         <p className="px-4 pb-1.5 text-[13px] text-muted-foreground">
           Dev keyboard: click keys, or A W S E D F T G Y H U J K · Z/X octave · Shift = pedal
         </p>
       )}
-      {route !== 'score-check' && (
+      {mirror && (
         <KeyboardMirror lowest={lowest} count={count} interactive={DEV} className="h-44 w-full shrink-0" />
       )}
       {overlay && <DebugOverlay />}
@@ -70,6 +87,9 @@ function StatusBar() {
         <span className={pedal ? 'text-primary' : 'text-muted-foreground/60'} title="Sustain pedal">
           Pedal
         </span>
+        <Button variant="ghost" size="sm" onClick={() => navigate('play')}>
+          <Play /> Play
+        </Button>
         {DEV && (
           <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => navigate('score-check')}>
             <FileMusic /> Score Check

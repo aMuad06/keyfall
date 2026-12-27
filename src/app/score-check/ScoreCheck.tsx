@@ -40,7 +40,7 @@ export function ScoreCheck({ songId }: { songId: string }) {
   const measure = song?.measures[selected - 1]
 
   const opsFor = useCallback(
-    (m: number) => data?.results.filter((r) => 'measure' in r.op && r.op.measure === m) ?? [],
+    (m: number) => data?.results.filter((r) => ('measure' in r.op && r.op.measure === m) || (r.op.op === 'clear' && m >= r.op.from && m <= r.op.to)) ?? [],
     [data],
   )
   const flagged = useMemo(() => {
@@ -286,6 +286,12 @@ function describeOp({ op, ok, message }: AppliedOp): string {
       return `Changed note ${op.midi} at beat ${op.beat}${why}${ok ? '' : ` (failed: ${message})`}`
     case 'tempo':
       return `Tempo ♩ = ${op.bpm}${why}`
+    case 'clear':
+      return `Cleared measures ${op.from}–${op.to}${why}${message ? ` (${message})` : ''}`
+    case 'length':
+      return `Length set to ${op.beats} beats${why}`
+    case 'run':
+      return `Wrote ${op.hand === 'R' ? 'right' : 'left'}-hand notes from beat ${op.beat}: ${op.notes.join(' ')}${why}${ok ? '' : ` (failed: ${message})`}`
     case 'shift':
       return `Shifted ${op.semitones > 0 ? '+' : ''}${op.semitones} semitones${why}${message ? ` (${message})` : ''}`
   }

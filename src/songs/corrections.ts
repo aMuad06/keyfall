@@ -1,3 +1,4 @@
+import { parseFraction, parsePitch } from './pitch'
 import type { Hand, Note, Song } from './types'
 
 /**
@@ -22,6 +23,27 @@ export type CorrectionOp =
   /** Transpose every note starting in [from, to] (inclusive), e.g. a missed or misread 8va. */
   | { op: 'shift'; from: Pos; to: Pos; semitones: number; hand?: Hand; reason?: string }
   | ({ op: 'tempo'; bpm: number; reason?: string } & Pos)
+  /** Delete every note starting in measures [from, to] (inclusive), e.g. before re-transcribing. */
+  | { op: 'clear'; from: number; to: number; hand?: Hand; reason?: string }
+  /**
+   * Set a measure's length in beats (unmetered cadenzas). Everything after it moves by the
+   * difference: later measures, notes, pedal and tempo changes. Put it before ops that
+   * address later measures.
+   */
+  | { op: 'length'; measure: number; beats: number | string; reason?: string }
+  /**
+   * A readable sequence of notes, written as printed: "C#6", "Bb4", chords "A3+C#4+E#4",
+   * rests "r", and an optional ":<beats>" suffix that overrides both the step and the
+   * length for that token ("Ab4:1/4"). `step` and `duration` accept fractions ("16/7").
+   */
+  | ({
+      op: 'run'
+      hand: Hand
+      step: number | string
+      duration?: number | string
+      notes: string[]
+      reason?: string
+    } & Pos)
   /** A note for the reviewer; changes nothing. Shown on the measure in Score Check. */
   | { op: 'flag'; measure: number; note: string }
 
@@ -150,6 +172,87 @@ export function applyCorrections(input: Song, c: Corrections): { song: Song; res
         song.tempoMap.sort((x, y) => x.beat - y.beat)
         song.warnings = song.warnings.filter((w) => !w.startsWith('No tempo marking'))
         results.push({ op, ok: true })
+        break
+      }
+      case 'clear': {
+        const a = song.measures[op.from - 1]
+        const b = song.measures[op.to - 1]
+        if (!a || !b) {
+          results.push({ op, ok: false, message: 'clear range is outside the score' })
+          break
+        }
+        const end = b.startBeat + b.durationBeats
+        const before = song.notes.length
+        song.notes = song.notes.filter(
+          (n) => !(n.startBeat >= a.startBeat - EPS && n.startBeat < end - EPS && (!op.hand || n.hand === op.hand)),
+        )
+        results.push({ op, ok: true, message: `${before - song.notes.length} notes` })
+        break
+      }
+      case 'length': {
+        const m = song.measures[op.measure - 1]
+        const beats = parseFraction(op.beats)
+        if (!m || beats === null || beats <= 0) {
+          results.push({ op, ok: false, message: !m ? `measure ${op.measure} does not exist` : 'bad length' })
+          break
+        }
+        const oldEnd = m.startBeat + m.durationBeats
+        const delta = beats - m.durationBeats
+        const move = (b: number) => (b >= oldEnd - EPS ? b + delta : b)
+        m.durationBeats = beats
+        for (const later of song.measures.slice(op.measure)) later.startBeat += delta
+        for (const n of song.notes) n.startBeat = move(n.startBeat)
+        for (const p of song.pedal) {
+          p.startBeat = move(p.startBeat)
+          p.endBeat = move(p.endBeat)
+        }
+        for (const t of song.tempoMap) t.beat = move(t.beat)
+        results.push({ op, ok: true })
+        break
+      }
+      case 'run': {
+        const t0 = absBeat(op)
+        const step = parseFraction(op.step)
+        const dur = op.duration === undefined ? step : parseFraction(op.duration)
+        if (t0 === null || step === null || dur === null) {
+          results.push({ op, ok: false, message: t0 === null ? `measure ${op.measure} does not exist` : 'bad step or duration' })
+          break
+        }
+        const pending: Note[] = []
+        let t = t0
+        let error: string | undefined
+        for (const token of op.notes) {
+          const [body, suffix] = token.split(':')
+          const own = suffix === undefined ? null : parseFraction(suffix)
+          if (suffix !== undefined && own === null) {
+            error = `bad length in "${token}"`
+            break
+          }
+          if (body.trim().toLowerCase() !== 'r') {
+            for (const name of body.split('+')) {
+              const midi = parsePitch(name)
+              if (midi === null) {
+                error = `cannot read pitch "${name}"`
+                break
+              }
+              pending.push({
+                id: '', midi, startBeat: t, durationBeats: own ?? dur, hand: op.hand, voice: 1,
+                measure: measureOf(t), staff: op.hand === 'R' ? 1 : 2,
+              })
+            }
+            if (error) break
+          }
+          t += own ?? step
+        }
+        if (error) {
+          results.push({ op, ok: false, message: error })
+          break
+        }
+        for (const n of pending) {
+          n.id = `c${++added}`
+          song.notes.push(n)
+        }
+        results.push({ op, ok: true, message: `${pending.length} notes` })
         break
       }
       case 'flag':

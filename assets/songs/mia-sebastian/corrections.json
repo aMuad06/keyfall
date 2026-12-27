@@ -76,69 +76,606 @@
       "reason": "Chord is D♯3 F𝄪3 G𝄪3 B♯3 (sounds D♯3 G3 A3 C4); OMR read G𝄪 as G, duplicating G3."
     },
     {
-      "op": "flag",
-      "measure": 36,
-      "note": "Cadenza (unmetered). OMR dropped most of the fast run here; notes are incomplete. Needs transcription before this chart is final."
+      "op": "clear",
+      "from": 36,
+      "to": 46,
+      "reason": "Cadenza re-transcribed by hand below; OMR notes were incomplete."
     },
     {
-      "op": "flag",
+      "op": "length",
+      "measure": 36,
+      "beats": "13.5",
+      "reason": "Unmetered cadenza: length = the written note values in this segment."
+    },
+    {
+      "op": "length",
       "measure": 37,
-      "note": "Cadenza (unmetered). OMR dropped most of the fast run here; notes are incomplete. Needs transcription before this chart is final."
+      "beats": 23,
+      "reason": "Unmetered cadenza: length = the written note values in this segment."
     },
     {
-      "op": "flag",
+      "op": "length",
       "measure": 38,
-      "note": "Cadenza (unmetered). OMR dropped most of the fast run here; notes are incomplete. Needs transcription before this chart is final."
+      "beats": 9,
+      "reason": "Unmetered cadenza: length = the written note values in this segment."
     },
     {
-      "op": "flag",
+      "op": "length",
       "measure": 39,
-      "note": "Cadenza (unmetered). OMR dropped most of the fast run here; notes are incomplete. Needs transcription before this chart is final."
+      "beats": 6,
+      "reason": "Unmetered cadenza: length = the written note values in this segment."
     },
     {
-      "op": "flag",
+      "op": "length",
       "measure": 40,
-      "note": "Cadenza (unmetered). OMR dropped most of the fast run here; notes are incomplete. Needs transcription before this chart is final."
+      "beats": "6.5",
+      "reason": "Unmetered cadenza: length = the written note values in this segment."
     },
     {
-      "op": "flag",
+      "op": "length",
       "measure": 41,
-      "note": "Cadenza (unmetered). OMR dropped most of the fast run here; notes are incomplete. Needs transcription before this chart is final."
+      "beats": 3,
+      "reason": "Unmetered cadenza: length = the written note values in this segment."
     },
     {
-      "op": "flag",
+      "op": "length",
       "measure": 42,
-      "note": "Cadenza (unmetered). OMR dropped most of the fast run here; notes are incomplete. Needs transcription before this chart is final."
+      "beats": "22.5",
+      "reason": "Unmetered cadenza: length = the written note values in this segment."
     },
     {
-      "op": "flag",
+      "op": "length",
       "measure": 43,
-      "note": "Cadenza (unmetered). OMR dropped most of the fast run here; notes are incomplete. Needs transcription before this chart is final."
+      "beats": 20,
+      "reason": "Unmetered cadenza: length = the written note values in this segment."
     },
     {
-      "op": "flag",
+      "op": "length",
       "measure": 44,
-      "note": "Cadenza (unmetered). OMR dropped most of the fast run here; notes are incomplete. Needs transcription before this chart is final."
+      "beats": 3,
+      "reason": "Unmetered cadenza: length = the written note values in this segment."
     },
     {
-      "op": "flag",
+      "op": "length",
       "measure": 45,
-      "note": "Cadenza (unmetered). OMR dropped most of the fast run here; notes are incomplete. Needs transcription before this chart is final."
+      "beats": 16,
+      "reason": "Unmetered cadenza: length = the written note values in this segment."
     },
     {
-      "op": "flag",
+      "op": "length",
       "measure": 46,
-      "note": "Cadenza (unmetered). OMR dropped most of the fast run here; notes are incomplete. Needs transcription before this chart is final."
+      "beats": 3,
+      "reason": "Unmetered cadenza: length = the written note values in this segment."
     },
     {
-      "op": "flag",
+      "op": "run",
       "measure": 36,
-      "note": "Real 8va bracket at the end of this run (top line). Not yet applied: notes missing."
+      "beat": 1,
+      "hand": "R",
+      "step": 3,
+      "notes": [
+        "E#4+A4+B4+E5"
+      ],
+      "reason": "Opening chord, dotted half (E♯4 sounds F4)."
     },
     {
-      "op": "flag",
+      "op": "run",
+      "measure": 36,
+      "beat": 1,
+      "hand": "L",
+      "step": 3,
+      "notes": [
+        "C#2+C#3"
+      ],
+      "reason": "Dotted-half octave C♯."
+    },
+    {
+      "op": "run",
+      "measure": 36,
+      "beat": 4,
+      "hand": "L",
+      "step": "1/2",
+      "notes": [
+        "E#2",
+        "B2",
+        "E#3"
+      ],
+      "reason": "Rising arpeggio starts in the bass staff (eighths)."
+    },
+    {
+      "op": "run",
+      "measure": 36,
+      "beat": 5.5,
+      "hand": "R",
+      "step": "1/2",
+      "notes": [
+        "B3",
+        "C#4",
+        "E4",
+        "E#4",
+        "B4",
+        "C#5",
+        "E5",
+        "E#5",
+        "B5",
+        "C#6",
+        "E6",
+        "E#6",
+        "B6",
+        "C#7",
+        "E7:2"
+      ],
+      "reason": "Arpeggio continues in the treble. ♮E4 then ♯E4 as printed; the second E5 group sits under the 8va bracket (sounds E6 F6 B6 C♯7), ending on a half-note E7. The second group repeats the first pattern (E then E♯), read as E♮ although no natural is printed."
+    },
+    {
+      "op": "run",
+      "measure": 37,
+      "beat": 1,
+      "hand": "L",
+      "step": 3,
+      "notes": [
+        "G#1+F#2"
+      ],
+      "reason": "Dotted-half G♯1 + F♯2 (treble rests 3 beats)."
+    },
+    {
+      "op": "run",
+      "measure": 37,
+      "beat": 4,
+      "hand": "R",
+      "step": "1/2",
+      "notes": [
+        "C#6",
+        "D6",
+        "G6",
+        "D6",
+        "E6",
+        "D6",
+        "Bb5",
+        "A5",
+        "G5",
+        "A5",
+        "Bb5",
+        "A5",
+        "G5",
+        "Bb5",
+        "A5",
+        "G5",
+        "E5",
+        "D5",
+        "C#5",
+        "C5",
+        "C#5",
+        "D5",
+        "G5",
+        "D5",
+        "G5",
+        "D5",
+        "Bb4",
+        "A4",
+        "G4",
+        "A4",
+        "D5",
+        "A4",
+        "G4",
+        "A4",
+        "Bb4",
+        "Ab4:1/4",
+        "G4:1/4",
+        "F#4",
+        "Eb4",
+        "D4",
+        "C#4"
+      ],
+      "reason": "Long descending run in eighths; the last two notes of the ninth group are sixteenths. B♭ carries through the measure."
+    },
+    {
+      "op": "run",
+      "measure": 38,
+      "beat": 1,
+      "hand": "R",
+      "step": 3,
+      "notes": [
+        "A3+D4+Eb4"
+      ],
+      "reason": "Dotted-half chord."
+    },
+    {
+      "op": "run",
+      "measure": 38,
+      "beat": 1,
+      "hand": "L",
+      "step": 3,
+      "notes": [
+        "B1+B2"
+      ],
+      "reason": "Dotted-half octave B."
+    },
+    {
+      "op": "run",
+      "measure": 38,
+      "beat": 4,
+      "hand": "R",
+      "step": "1/2",
+      "notes": [
+        "A3",
+        "D4",
+        "Eb4",
+        "G4",
+        "C5",
+        "D5",
+        "Eb5",
+        "G5",
+        "C6",
+        "D6",
+        "Eb6",
+        "G6"
+      ],
+      "reason": "Rising eighths after the chord (E♭ carries from the chord)."
+    },
+    {
+      "op": "run",
+      "measure": 39,
+      "beat": 1,
+      "hand": "L",
+      "step": 3,
+      "notes": [
+        "A3+Db4+E4+G4"
+      ],
+      "reason": "Dotted-half chord in the bass staff, written above the staff."
+    },
+    {
+      "op": "run",
+      "measure": 39,
+      "beat": 1,
+      "hand": "R",
+      "step": "1/2",
+      "notes": [
+        "C7",
+        "G6",
+        "Eb6",
+        "D6",
+        "C6",
+        "G5",
+        "Eb5",
+        "D5",
+        "C5",
+        "G4",
+        "Eb4",
+        "D4"
+      ],
+      "reason": "Falling eighths, starting with the chord."
+    },
+    {
+      "op": "run",
+      "measure": 40,
+      "beat": 1,
+      "hand": "R",
+      "step": 3,
+      "notes": [
+        "B3+C4+D#4"
+      ],
+      "reason": "Dotted-half chord (♮C4, ♯D4)."
+    },
+    {
+      "op": "run",
+      "measure": 40,
+      "beat": 1,
+      "hand": "L",
+      "step": 3,
+      "notes": [
+        "B2+E#3+F#3"
+      ],
+      "reason": "Dotted-half chord (E♯3 and F♯3 a second apart)."
+    },
+    {
+      "op": "run",
+      "measure": 40,
+      "beat": 4,
+      "hand": "R",
+      "step": "1/2",
+      "notes": [
+        "D4",
+        "Eb4",
+        "G4",
+        "C5",
+        "G4",
+        "Eb4",
+        "D4"
+      ],
+      "reason": "Seven eighths after the chord."
+    },
+    {
+      "op": "run",
+      "measure": 41,
+      "beat": 1,
+      "hand": "L",
+      "step": 3,
+      "notes": [
+        "E2+E3"
+      ],
+      "reason": "Dotted-half octave E."
+    },
+    {
+      "op": "run",
+      "measure": 41,
+      "beat": 2,
+      "hand": "R",
+      "step": 2,
+      "notes": [
+        "A3+C#4+D#4+G4"
+      ],
+      "reason": "Quarter rest, then half-note chord."
+    },
+    {
+      "op": "run",
       "measure": 42,
-      "note": "Real 8va bracket over the end of this run and the next system. Not yet applied: notes missing."
+      "beat": 1,
+      "hand": "R",
+      "step": "1/2",
+      "notes": [
+        "A3",
+        "C#4",
+        "D#4",
+        "G4",
+        "D#4",
+        "C#4",
+        "C4",
+        "D4",
+        "E4",
+        "F4",
+        "G4",
+        "Ab4",
+        "Bb4"
+      ],
+      "reason": "Six then seven eighths (♯ carries in the first group; naturals cancel in the second)."
+    },
+    {
+      "op": "run",
+      "measure": 42,
+      "beat": 7.5,
+      "hand": "R",
+      "step": "1/2",
+      "notes": [
+        "C5",
+        "G4",
+        "Ab4",
+        "Bb4",
+        "C5",
+        "D5",
+        "E5",
+        "F5",
+        "G5",
+        "C5",
+        "D5",
+        "E5",
+        "F5",
+        "G5",
+        "Ab5",
+        "Bb5",
+        "C6",
+        "G5",
+        "Ab5",
+        "Bb5",
+        "C6",
+        "D6",
+        "E6",
+        "F6",
+        "G6",
+        "C6",
+        "D6",
+        "E6",
+        "F6",
+        "G6",
+        "Ab6",
+        "Bb6"
+      ],
+      "reason": "Four groups of eight eighths; the last group is under 8va (written G5…B♭5, sounds G6…B♭6)."
+    },
+    {
+      "op": "run",
+      "measure": 42,
+      "beat": 7.5,
+      "hand": "L",
+      "step": "16/7",
+      "notes": [
+        "F4",
+        "D4",
+        "E4",
+        "C4",
+        "D4",
+        "E4",
+        "C4"
+      ],
+      "reason": "Seven quarter notes, each followed by a quarter rest, under a \"7\" bracket spanning the four RH groups (16 beats): one note every 16/7 beats.",
+      "duration": "8/7"
+    },
+    {
+      "op": "run",
+      "measure": 43,
+      "beat": 1,
+      "hand": "L",
+      "step": 3,
+      "notes": [
+        "Ab3+C4+D4+G4"
+      ],
+      "reason": "Dotted-half chord."
+    },
+    {
+      "op": "run",
+      "measure": 43,
+      "beat": 1,
+      "hand": "R",
+      "step": 2,
+      "notes": [
+        "C6+C7",
+        "Bb5+Bb6",
+        "Ab5+Ab6",
+        "G5+G6",
+        "F6+F7",
+        "E6+E7",
+        "D6+D7",
+        "C6+C7",
+        "Bb5+Bb6",
+        "Bb4+Bb5"
+      ],
+      "reason": "Ten half-note octaves; the first nine under 8va (sounding pitches written here). Flats carry through the measure."
+    },
+    {
+      "op": "run",
+      "measure": 44,
+      "beat": 1,
+      "hand": "R",
+      "step": 3,
+      "notes": [
+        "A3+C#4+E#4+A4"
+      ],
+      "reason": "Dotted-half chord (♮A4, ♯C4, ♯E4)."
+    },
+    {
+      "op": "run",
+      "measure": 44,
+      "beat": 1,
+      "hand": "L",
+      "step": 3,
+      "notes": [
+        "A1+C#2+E#2+A2"
+      ],
+      "reason": "Dotted-half chord below the bass staff."
+    },
+    {
+      "op": "run",
+      "measure": 45,
+      "beat": 1,
+      "hand": "L",
+      "step": "1/2",
+      "notes": [
+        "A1",
+        "C#2",
+        "E#2",
+        "A2"
+      ],
+      "reason": "Hands alternate four-note groups of A C♯ E♯ A, climbing an octave each time (clef changes as printed)."
+    },
+    {
+      "op": "run",
+      "measure": 45,
+      "beat": 3,
+      "hand": "R",
+      "step": "1/2",
+      "notes": [
+        "A2",
+        "C#3",
+        "E#3",
+        "A3"
+      ],
+      "reason": "Hands alternate four-note groups of A C♯ E♯ A, climbing an octave each time (clef changes as printed)."
+    },
+    {
+      "op": "run",
+      "measure": 45,
+      "beat": 5,
+      "hand": "L",
+      "step": "1/2",
+      "notes": [
+        "A2",
+        "C#3",
+        "E#3",
+        "A3"
+      ],
+      "reason": "Hands alternate four-note groups of A C♯ E♯ A, climbing an octave each time (clef changes as printed)."
+    },
+    {
+      "op": "run",
+      "measure": 45,
+      "beat": 7,
+      "hand": "R",
+      "step": "1/2",
+      "notes": [
+        "A3",
+        "C#4",
+        "E#4",
+        "A4"
+      ],
+      "reason": "Hands alternate four-note groups of A C♯ E♯ A, climbing an octave each time (clef changes as printed)."
+    },
+    {
+      "op": "run",
+      "measure": 45,
+      "beat": 9,
+      "hand": "L",
+      "step": "1/2",
+      "notes": [
+        "A3",
+        "C#4",
+        "E#4",
+        "A4"
+      ],
+      "reason": "Hands alternate four-note groups of A C♯ E♯ A, climbing an octave each time (clef changes as printed)."
+    },
+    {
+      "op": "run",
+      "measure": 45,
+      "beat": 11,
+      "hand": "R",
+      "step": "1/2",
+      "notes": [
+        "A4",
+        "C#5",
+        "E#5",
+        "A5"
+      ],
+      "reason": "Hands alternate four-note groups of A C♯ E♯ A, climbing an octave each time (clef changes as printed)."
+    },
+    {
+      "op": "run",
+      "measure": 45,
+      "beat": 13,
+      "hand": "L",
+      "step": "1/2",
+      "notes": [
+        "A4",
+        "C#5",
+        "E#5",
+        "A5"
+      ],
+      "reason": "Hands alternate four-note groups of A C♯ E♯ A, climbing an octave each time (clef changes as printed)."
+    },
+    {
+      "op": "run",
+      "measure": 45,
+      "beat": 15,
+      "hand": "R",
+      "step": "1/2",
+      "notes": [
+        "A5",
+        "C#6",
+        "E#6",
+        "A6"
+      ],
+      "reason": "Hands alternate four-note groups of A C♯ E♯ A, climbing an octave each time (clef changes as printed)."
+    },
+    {
+      "op": "run",
+      "measure": 46,
+      "beat": 1,
+      "hand": "R",
+      "step": 1,
+      "notes": [
+        "D6+F6+A6+D7"
+      ],
+      "reason": "Final chord, quarter note (then half rest)."
+    },
+    {
+      "op": "run",
+      "measure": 46,
+      "beat": 1,
+      "hand": "L",
+      "step": 1,
+      "notes": [
+        "D2+D3"
+      ],
+      "reason": "Final octave D, quarter note."
     }
   ]
 }

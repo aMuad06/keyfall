@@ -53,9 +53,15 @@ export function drawKeyboard(
     style: KeyboardStyle
     labels: LabelMode
     pressed?: ReadonlyMap<number, KeyHighlight>
+    /** Faint hand-coloured glow on keys about to be played (strength 0..1). */
+    glow?: ReadonlyMap<number, KeyHighlight>
+    /** Keys pressed wrong: drawn with a ✕ so the cue doesn't rely on colour alone. */
+    wrong?: ReadonlySet<number>
+    /** Skip the built-in hit line (the game draws its own strike line). */
+    noHitLine?: boolean
   },
 ): KeyRect[] {
-  const { lowest, count, width, height: H, style, labels, pressed } = opts
+  const { lowest, count, width, height: H, style, labels, pressed, glow, wrong } = opts
   const keys = layoutKeys(lowest, count, width)
   const whiteW = keys.find((k) => !k.black)?.w ?? width / 29
   const gap = Math.max(1.5, whiteW * 0.045)
@@ -112,6 +118,16 @@ export function drawKeyboard(
       ctx.fillStyle = glow
       ctx.fillRect(x, top, w, h * 0.55)
     }
+
+    const gl = !hl ? glow?.get(k.midi) : undefined
+    if (gl) {
+      const gg = ctx.createLinearGradient(0, top, 0, top + h * 0.7)
+      gg.addColorStop(0, css(hexToRgb(gl.color), 0.55 * gl.strength))
+      gg.addColorStop(1, css(hexToRgb(gl.color), 0))
+      ctx.fillStyle = gg
+      ctx.fillRect(x, top, w, h * 0.7)
+    }
+    if (wrong?.has(k.midi)) drawCross(ctx, x + w / 2, top + h * 0.78, Math.min(w * 0.28, 10))
 
     const showLabel = labels === 'all' || (labels === 'c-only' && k.midi % 12 === 0)
     if (showLabel) {
@@ -178,6 +194,21 @@ export function drawKeyboard(
     // Specular line along the top face
     ctx.fillStyle = hl ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.09)'
     ctx.fillRect(k.x + inset + 1, top + bh * 0.08, 1, keyH - bevel - bh * 0.14)
+
+    const gl = !hl ? glow?.get(k.midi) : undefined
+    if (gl) {
+      ctx.fillStyle = css(hexToRgb(gl.color), 0.5 * gl.strength)
+      ctx.beginPath()
+      ctx.roundRect(k.x + inset, top, k.w - inset * 2, keyH - bevel, [0, 0, br * 0.6, br * 0.6])
+      ctx.fill()
+    }
+    if (wrong?.has(k.midi)) drawCross(ctx, k.x + k.w / 2, top + keyH * 0.75, Math.min(k.w * 0.3, 8))
+    if (labels === 'all') {
+      ctx.fillStyle = 'rgba(230,230,240,0.7)'
+      ctx.font = `600 ${Math.max(9, Math.round(whiteW * 0.22))}px -apple-system, sans-serif`
+      ctx.textAlign = 'center'
+      ctx.fillText(noteName(k.midi), k.x + k.w / 2, top + keyH - bevel - 6)
+    }
   }
 
   // Fallboard shadow: keys disappear under the lid
@@ -187,10 +218,25 @@ export function drawKeyboard(
   ctx.fillStyle = fall
   ctx.fillRect(0, top, width, H * 0.09)
 
+  if (opts.noHitLine) return keys
   // Hit line
   ctx.fillStyle = style.bed
   ctx.fillRect(0, 0, width, top)
   ctx.fillStyle = style.hit
   ctx.fillRect(0, 0, width, 2)
   return keys
+}
+
+function drawCross(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
+  ctx.save()
+  ctx.strokeStyle = '#ffffff'
+  ctx.lineWidth = Math.max(2, r * 0.35)
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.moveTo(cx - r, cy - r)
+  ctx.lineTo(cx + r, cy + r)
+  ctx.moveTo(cx + r, cy - r)
+  ctx.lineTo(cx - r, cy + r)
+  ctx.stroke()
+  ctx.restore()
 }

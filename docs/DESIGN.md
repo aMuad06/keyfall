@@ -24,3 +24,11 @@ doesn't fit. Narrower domain queries converged on:
   minimum contrast (we're at 7:1+ for body text), SVG icons (Lucide), cursor-pointer on clickables.
 
 All tokens live in `src/index.css`. Components use semantic tokens, never raw hex.
+
+## Game screen (Milestones 5–6)
+
+One canvas holds the highway, the strike line, the keyboard, the GX49 control strip (wheels, octave LEDs, pedal icon) and the pedal lane.
+`stageLayout()` in `src/game/keyboard-layout.ts` computes the key rectangles once; lanes and tiles use those exact rectangles, which a unit test
+checks at eight window sizes (the debug overlay, toggled with the backquote key, outlines every lane). Tile positions are computed from the clock every frame.
+Hands: right `#56b4e9`, left `#e69f00`. Wrong: `#c8424c` plus a ✕ on the key. Notes outside the current range: dashed `#8f86b3` chips at the edge, not scored.
+Grading weights, windows and thresholds live in `src/grading/grading.config.ts`.

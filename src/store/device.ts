@@ -6,6 +6,8 @@ import type { BufferMode } from '@/audio/context'
 export type MidiStatus = 'initializing' | 'unsupported' | 'denied' | 'searching' | 'connected'
 export type AudioStatus = 'loading' | 'ready' | 'error'
 
+export type Route = 'setup' | 'connect' | 'latency' | 'score-check' | 'play' | 'report'
+
 type DeviceState = {
   midiStatus: MidiStatus
   ports: PortInfo[]
@@ -35,7 +37,7 @@ type DeviceState = {
   /** Manual correction for output devices that misreport their latency (ms). */
   audioOffsetMs: number
 
-  route: 'connect' | 'latency' | 'score-check'
+  route: Route
   overlay: boolean
 }
 

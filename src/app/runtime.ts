@@ -9,8 +9,9 @@ import { MidiManager } from '@/midi/manager'
 import { RangeTracker } from '@/midi/range'
 import { noteName } from '@/game/keyboard-layout'
 import { resetLiveInput } from '@/game/live-input'
-import { useDevice } from '@/store/device'
+import { useDevice, type Route } from '@/store/device'
 import { loadSetting, saveSetting } from '@/store/persist'
+import { loadGamePrefs } from '@/store/game'
 
 type DeviceSettings = { manualPortName: string | null; lowestNote: number | null }
 type AudioSettings = { masterDb: number; metronomeDb: number; bufferMode: BufferMode }
@@ -34,6 +35,9 @@ export async function startRuntime() {
   const device = await loadSetting<DeviceSettings>('device', { manualPortName: null, lowestNote: null })
   const audio = { ...AUDIO_DEFAULTS, ...(await loadSetting<Partial<AudioSettings>>('audio', {})) }
   const latency = await loadSetting<LatencySettings>('latency', { inputOffsetMs: null, audioOffsetMs: 0 })
+  const setupSeen = await loadSetting<boolean>('setupSeen', false)
+  await loadGamePrefs()
+  if (!setupSeen) useDevice.setState({ route: 'setup' })
 
   // The buffer size is fixed when the context is created, so it applies from launch.
   initAudioContext(audio.bufferMode)
@@ -176,7 +180,7 @@ export function setAudioOffset(ms: number, persist = false) {
   if (persist) persistLatency()
 }
 
-export function navigate(route: 'connect' | 'latency' | 'score-check') {
+export function navigate(route: Route) {
   useDevice.setState({ route })
 }
 

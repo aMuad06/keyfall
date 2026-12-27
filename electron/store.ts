@@ -1,4 +1,4 @@
-import { app, ipcMain } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { readFileSync, renameSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
@@ -47,5 +47,45 @@ export function registerSongIpc(isDev: boolean) {
     writeFileSync(join(dir, `${name}.tmp`), content)
     renameSync(join(dir, `${name}.tmp`), join(dir, name))
     return join(dir, name)
+  })
+}
+
+/**
+ * Recorded attempts, one JSON file per song in userData/attempts/. Every Flow, Classic and
+ * Blind run is kept, so the progress chart and regrading always have the raw performance.
+ */
+export function registerAttemptIpc() {
+  const dir = () => join(app.getPath('userData'), 'attempts')
+  const fileFor = (songId: string) => {
+    if (!/^[a-z0-9-]+$/.test(songId)) throw new Error('Bad song id')
+    return join(dir(), `${songId}.json`)
+  }
+  const read = (songId: string): unknown[] => {
+    try {
+      return JSON.parse(readFileSync(fileFor(songId), 'utf8'))
+    } catch {
+      return []
+    }
+  }
+  ipcMain.handle('attempts:list', (_e, songId: string) => read(songId))
+  ipcMain.handle('attempts:save', (_e, songId: string, attempt: unknown) => {
+    const all = read(songId)
+    all.push(attempt)
+    mkdirSync(dir(), { recursive: true })
+    const f = fileFor(songId)
+    writeFileSync(`${f}.tmp`, JSON.stringify(all))
+    renameSync(`${f}.tmp`, f)
+    return all.length
+  })
+  ipcMain.handle('attempts:export-mid', async (e, suggestedName: string, bytes: Uint8Array) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    const opts = { defaultPath: suggestedName.replace(/[^\w .-]/g, '_'), filters: [{ name: 'MIDI file', extensions: ['mid'] }] }
+    const r = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
+    if (r.canceled || !r.filePath) return null
+    writeFileSync(r.filePath, Buffer.from(bytes))
+    return r.filePath
+  })
+  ipcMain.handle('win:fullscreen', (e, on: boolean) => {
+    BrowserWindow.fromWebContents(e.sender)?.setFullScreen(on)
   })
 }

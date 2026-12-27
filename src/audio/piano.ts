@@ -19,7 +19,8 @@ export type LoadProgress = { loaded: number; total: number }
  */
 export class Piano {
   readonly output: Tone.Volume
-  private layers: { layer: Layer; sampler: Tone.Sampler }[] = []
+  private layers: { layer: Layer; sampler: Tone.Sampler; urls: Record<number, Tone.ToneAudioBuffer> }[] = []
+  private players = new Map<number, PlaybackVoice>()
   private voiceLayer = new Map<number, Tone.Sampler>() // note -> sampler currently sounding it
   private sustain = new SustainTracker()
   private loaded = false
@@ -53,7 +54,7 @@ export class Piano {
           }),
         )
         const sampler = new Tone.Sampler({ urls, release: RELEASE }).connect(this.output)
-        this.layers.push({ layer, sampler })
+        this.layers.push({ layer, sampler, urls })
       }),
     )
     this.layers.sort((a, b) => a.layer.minVelocity - b.layer.minVelocity)
@@ -92,7 +93,23 @@ export class Piano {
 
   /** Stop every scheduled and sounding voice (used to cancel playback). */
   stopAll(): void {
-    for (const { sampler } of this.layers) sampler.releaseAll(Tone.immediate())
+    const now = Tone.immediate()
+    for (const { sampler } of this.layers) sampler.releaseAll(now)
+    for (const p of this.players.values()) p.stopAll()
+  }
+
+  /**
+   * A separate playback voice panned left (-1) to right (1), sharing this piano's sample
+   * buffers (no extra memory). Used to play an attempt and the reference side by side.
+   */
+  player(pan: number): PlaybackVoice | null {
+    if (!this.loaded) return null
+    let p = this.players.get(pan)
+    if (!p) {
+      p = new PlaybackVoice(this.layers.map((l) => ({ layer: l.layer, urls: l.urls })), pan, this.output)
+      this.players.set(pan, p)
+    }
+    return p
   }
 
   noteOff(note: number): void {
@@ -118,5 +135,27 @@ export class Piano {
     if (!sampler) return
     sampler.triggerRelease(hz(note), Tone.immediate())
     this.voiceLayer.delete(note)
+  }
+}
+
+export class PlaybackVoice {
+  private samplers: { layer: Layer; sampler: Tone.Sampler }[]
+  private panner: Tone.Panner
+
+  constructor(layers: { layer: Layer; urls: Record<number, Tone.ToneAudioBuffer> }[], pan: number, out: Tone.ToneAudioNode) {
+    this.panner = new Tone.Panner(pan).connect(out)
+    this.samplers = layers.map(({ layer, urls }) => ({ layer, sampler: new Tone.Sampler({ urls, release: RELEASE }).connect(this.panner) }))
+  }
+
+  playAt(note: number, velocity: number, when: number, duration: number) {
+    const s = (this.samplers.find((l) => velocity <= l.layer.maxVelocity) ?? this.samplers.at(-1))?.sampler
+    if (!s) return
+    const v = Math.max(1, Math.min(127, velocity)) / 127
+    s.triggerAttackRelease(hz(note), duration, when, 1 - VELTRACK + VELTRACK * v * v)
+  }
+
+  stopAll() {
+    const now = Tone.immediate()
+    for (const { sampler } of this.samplers) sampler.releaseAll(now)
   }
 }

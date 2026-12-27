@@ -1,0 +1,439 @@
+import { drawKeyboard, type KeyboardStyle, type KeyHighlight, type LabelMode } from './keyboard-renderer'
+import { isBlack, noteName, tileRect, type Stage } from './keyboard-layout'
+import type { ChartNote } from './chart'
+import { HAND_COLORS, WRONG_COLOR, type GameSession } from './session'
+import type { JudgmentKind } from './judge'
+
+export type StageView = {
+  session: GameSession
+  pxPerMs: number
+  labels: LabelMode
+  /** Semitones the keyboard is shifted from its default range, for the octave LEDs. */
+  octaveShift: number
+  pressed: ReadonlyMap<number, number> // live keys -> velocity
+  pedalDown: boolean
+  outlines: boolean
+  style: KeyboardStyle
+}
+
+const OUT_OF_RANGE = '#8f86b3'
+const MISSED = '#5b6070'
+const LABEL_TEXT: Record<JudgmentKind, string> = { perfect: 'Perfect', great: 'Great', good: 'Good', miss: 'Miss', wrong: 'Wrong' }
+const LABEL_COLOR: Record<JudgmentKind, string> = { perfect: '#f2b544', great: '#9fd8f5', good: '#c9c9d6', miss: '#8b8fa3', wrong: '#ff6b75' }
+const TAP_FADE_MS = 120
+const LABEL_MS = 300
+const GHOST_MS = 320
+const FLASH_MS = 160
+
+type RGB = [number, number, number]
+const rgb = (hex: string): RGB => {
+  const n = parseInt(hex.slice(1), 16)
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+}
+const rgba = (hex: string, a: number) => {
+  const [r, g, b] = rgb(hex)
+  return `rgba(${r},${g},${b},${a})`
+}
+
+/**
+ * Draws one frame of the game: highway, tiles, strike line, keyboard and the GX49-style
+ * control strip. Everything is derived from the session clock; nothing accumulates per frame.
+ */
+export function drawStage(ctx: CanvasRenderingContext2D, stage: Stage, v: StageView) {
+  const { session } = v
+  const now = session.now()
+  const { width: W, height: H, strikeY } = stage
+  const chart = session.chart
+  const judge = session.judge
+  const msVisible = strikeY / v.pxPerMs
+
+  ctx.clearRect(0, 0, W, H)
+
+  // --- highway background and lanes ---
+  ctx.fillStyle = '#0b0d18'
+  ctx.fillRect(0, 0, W, strikeY)
+  for (const k of stage.keys) {
+    if (k.black) continue
+    ctx.fillStyle = 'rgba(255,255,255,0.025)'
+    ctx.fillRect(k.x + 1, 0, k.w - 2, strikeY)
+  }
+  for (const k of stage.keys) {
+    if (!k.black) continue
+    ctx.fillStyle = 'rgba(0,0,0,0.38)'
+    ctx.fillRect(k.x, 0, k.w, strikeY)
+  }
+  for (const k of stage.keys) {
+    if (k.midi % 12 !== 0) continue
+    ctx.fillStyle = 'rgba(255,255,255,0.09)'
+    ctx.fillRect(Math.round(k.x), 0, 1, strikeY)
+  }
+
+  // --- beat and bar lines, measure numbers at the left edge ---
+  const yAt = (t: number) => strikeY - (t - now) * v.pxPerMs
+  for (const t of chart.beats) {
+    const y = yAt(t)
+    if (y < 0 || y > strikeY) continue
+    ctx.fillStyle = 'rgba(255,255,255,0.05)'
+    ctx.fillRect(stage.keysX, Math.round(y), stage.keysW, 1)
+  }
+  ctx.font = '600 12px -apple-system, sans-serif'
+  ctx.textAlign = 'right'
+  ctx.textBaseline = 'middle'
+  for (const b of chart.bars) {
+    const y = yAt(b.t)
+    if (y < -20 || y > strikeY) continue
+    ctx.fillStyle = 'rgba(255,255,255,0.16)'
+    ctx.fillRect(stage.keysX, Math.round(y), stage.keysW, 1.5)
+    ctx.fillStyle = 'rgba(220,222,235,0.55)'
+    ctx.fillText(b.label, stage.keysX - 8, y)
+  }
+
+  // --- pedal lane ---
+  const pl = stage.pedal
+  ctx.fillStyle = '#0e1120'
+  ctx.fillRect(pl.x, 0, pl.w, strikeY)
+  for (const p of chart.pedal) {
+    const y0 = yAt(p.end)
+    const y1 = Math.min(strikeY, yAt(p.start))
+    if (y1 < 0 || y0 > strikeY) continue
+    ctx.fillStyle = 'rgba(242,181,68,0.35)'
+    ctx.beginPath()
+    ctx.roundRect(pl.x + 3, Math.max(0, y0), pl.w - 6, y1 - Math.max(0, y0), 3)
+    ctx.fill()
+  }
+
+  // --- tiles ---
+  const visible = chart.notes.filter((n) => n.end >= now - 1500 && n.start <= now + msVisible)
+  if (session.mode !== 'blind') {
+    drawChordBridges(ctx, stage, v, visible, now)
+    for (const n of visible) drawTile(ctx, stage, v, n, now)
+  }
+
+  // --- strike line ---
+  const glow = ctx.createLinearGradient(0, strikeY - 18, 0, strikeY)
+  glow.addColorStop(0, 'rgba(242,181,68,0)')
+  glow.addColorStop(1, 'rgba(242,181,68,0.22)')
+  ctx.fillStyle = glow
+  ctx.fillRect(stage.keysX, strikeY - 18, stage.keysW, 18)
+
+  // --- wrong-key ghosts ---
+  const fx = session.effects
+  fx.ghosts = fx.ghosts.filter((g) => now - g.t < GHOST_MS || session.phase !== 'playing')
+  for (const g of fx.ghosts) {
+    const k = stage.byMidi.get(g.midi)
+    if (!k) continue
+    const a = session.phase === 'playing' ? 1 - (now - g.t) / GHOST_MS : 0.8
+    ctx.fillStyle = rgba(WRONG_COLOR, 0.85 * a)
+    ctx.beginPath()
+    ctx.roundRect(k.x + 1, strikeY - 22, k.w - 2, 20, 4)
+    ctx.fill()
+  }
+
+  // --- keyboard ---
+  const pressed = new Map<number, KeyHighlight>()
+  const wrong = new Set<number>()
+  for (const [midi, vel] of v.pressed) {
+    const fxKey = fx.keys.get(midi)
+    pressed.set(midi, { color: fxKey?.color ?? '#9aa3b8', strength: vel / 127 })
+    if (fxKey?.wrong) wrong.add(midi)
+  }
+  // Pre-glow: about one beat before a tile arrives, its key glows faintly in the hand colour.
+  const preGlow = new Map<number, KeyHighlight>()
+  if (session.mode !== 'listen') {
+    for (const n of visible) {
+      if (!n.inRange || judge.state[n.i].status !== 'pending') continue
+      const lead = n.start - now
+      if (lead > chart.beatMs || lead < -60) continue
+      const strength = session.isStartTile(n) ? 0.6 + 0.4 * Math.sin(performance.now() / 180) ** 2 : 1 - Math.max(0, lead) / chart.beatMs
+      const cur = preGlow.get(n.midi)
+      if (!cur || cur.strength < strength) preGlow.set(n.midi, { color: HAND_COLORS[n.hand], strength })
+    }
+  } else {
+    for (const n of visible) if (n.inRange && n.start <= now && now < n.end) pressed.set(n.midi, { color: HAND_COLORS[n.hand], strength: 0.8 })
+  }
+  ctx.save()
+  ctx.translate(stage.keysX, strikeY)
+  drawKeyboard(ctx, {
+    lowest: stage.keys[0].midi,
+    count: stage.keys.length,
+    width: stage.keysW,
+    height: stage.keyboardH,
+    style: v.style,
+    labels: v.labels,
+    pressed,
+    glow: preGlow,
+    wrong,
+    noHitLine: true,
+  })
+  ctx.restore()
+  ctx.fillStyle = '#07080f'
+  ctx.fillRect(stage.pedal.x, strikeY, stage.pedal.w, stage.keyboardH)
+  ctx.fillStyle = '#f2b544'
+  ctx.fillRect(stage.keysX, strikeY - 1, stage.keysW, 2.5)
+
+  drawControlStrip(ctx, stage, v)
+
+  // --- judgment labels, just above the key that was played ---
+  fx.labels = fx.labels.filter((l) => now - l.t < LABEL_MS && now >= l.t - 50)
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'bottom'
+  ctx.font = '700 14px -apple-system, sans-serif'
+  for (const l of fx.labels) {
+    const k = stage.byMidi.get(l.midi)
+    if (!k) continue
+    const p = (now - l.t) / LABEL_MS
+    ctx.fillStyle = rgba(LABEL_COLOR[l.kind], 1 - p)
+    ctx.fillText(LABEL_TEXT[l.kind], k.x + k.w / 2, strikeY - 28 - p * 16)
+  }
+
+  // --- out-of-range notice (octave zones come with Milestone 7) ---
+  const upcoming = chart.notes.find((n) => !n.inRange && n.start > now && n.start < now + 3000)
+  if (upcoming && session.mode !== 'listen') {
+    const above = upcoming.midi > stage.keys.at(-1)!.midi
+    const msg = `${noteName(upcoming.midi)} is ${above ? 'above' : 'below'} your keyboard: shown at the ${above ? 'right' : 'left'} edge, not scored`
+    ctx.font = '600 13px -apple-system, sans-serif'
+    const w = ctx.measureText(msg).width + 28
+    const x = stage.keysX + (stage.keysW - w) / 2
+    ctx.fillStyle = 'rgba(143,134,179,0.18)'
+    ctx.beginPath()
+    ctx.roundRect(x, 12, w, 28, 14)
+    ctx.fill()
+    ctx.fillStyle = '#cfc8ee'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(msg, x + w / 2, 26)
+  }
+
+  // --- start tile hint / failure freeze ---
+  if (session.phase === 'ready' && session.mode !== 'listen') {
+    const first = judge.nextChord()
+    const names = first?.map((n) => noteName(n.midi)).join(' + ') ?? ''
+    const text = session.o.countIn ? `Press Space to count in, or play ${names} to start` : `Play ${names} to start`
+    ctx.font = '600 16px -apple-system, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    const tw = ctx.measureText(text).width + 36
+    const cx = stage.keysX + stage.keysW / 2
+    ctx.fillStyle = 'rgba(12,14,26,0.88)'
+    ctx.beginPath()
+    ctx.roundRect(cx - tw / 2, 54, tw, 36, 18)
+    ctx.fill()
+    ctx.fillStyle = 'rgba(240,240,248,0.92)'
+    ctx.fillText(text, cx, 72)
+  }
+  if (session.phase === 'failed' && fx.failure) {
+    ctx.fillStyle = 'rgba(5,6,12,0.45)'
+    ctx.fillRect(0, 0, W, strikeY)
+    const k = stage.byMidi.get(fx.failure.midi)
+    if (k) {
+      ctx.strokeStyle = WRONG_COLOR
+      ctx.lineWidth = 3
+      ctx.strokeRect(k.x + 1.5, 0, k.w - 3, H - 2)
+    }
+  }
+
+  if (v.outlines) {
+    ctx.lineWidth = 1
+    for (const k of stage.keys) {
+      ctx.strokeStyle = k.black ? 'rgba(255,80,200,0.7)' : 'rgba(80,255,170,0.6)'
+      ctx.strokeRect(k.x + 0.5, 0.5, k.w - 1, H - 1)
+    }
+  }
+}
+
+function drawTile(ctx: CanvasRenderingContext2D, stage: Stage, v: StageView, n: ChartNote, now: number) {
+  const { session } = v
+  const st = session.judge.state[n.i]
+  const minH = Math.max(10, stage.keys[0].w * 0.45)
+  if (!n.inRange) return drawOutOfRange(ctx, stage, v, n, now, minH)
+  const r = tileRect(stage, n.midi, n.start, n.end, now, v.pxPerMs, minH)
+  if (!r) return
+  const color = HAND_COLORS[n.hand]
+  const black = isBlack(n.midi)
+  const inset = black ? 1 : 2.5
+  const x = r.x + inset
+  const w = r.w - inset * 2
+  const radius = Math.min(6, w * 0.3)
+
+  if (st.status === 'missed') {
+    ctx.fillStyle = rgba(MISSED, Math.max(0, 0.7 - Math.max(0, now - n.start - 130) / 1200))
+    ctx.beginPath()
+    ctx.roundRect(x, r.y, w, r.h, radius)
+    ctx.fill()
+    return
+  }
+
+  if (st.status === 'hit') {
+    const since = now - (st.hitAt ?? now)
+    if (n.tap) {
+      // Flash, then shrink and fade into the key.
+      const p = Math.min(1, since / TAP_FADE_MS)
+      if (p >= 1) return
+      const h = r.h * (1 - p)
+      ctx.fillStyle = rgba('#ffffff', 0.9 * (1 - p))
+      ctx.beginPath()
+      ctx.roundRect(x, stage.strikeY - h, w, h, radius)
+      ctx.fill()
+      return
+    }
+    // Hold: the unplayed part stays on the timeline (its top edge is the release moment)
+    // and feeds into the key; a narrow meter locked to the strike line fills with progress.
+    const top = Math.min(stage.strikeY, r.y)
+    const progress = session.judge.holdProgress(n, now)
+    const released = st.releasedAt !== undefined
+    const remaining = stage.strikeY - top
+    if (remaining > 0) {
+      ctx.fillStyle = released ? rgba(color, 0.2) : rgba(color, 0.62)
+      ctx.beginPath()
+      ctx.roundRect(x, top, w, remaining, [radius, radius, 0, 0])
+      ctx.fill()
+    }
+    // The meter shows while the hold is active, and briefly after an early release (marked short).
+    const early = released && st.releasedAt! < n.end - 80
+    const showMeter = (!released && now < n.end) || (early && now - st.releasedAt! < 500)
+    if (showMeter) {
+      const meterH = Math.min(stage.strikeY * 0.5, (n.end - n.start) * v.pxPerMs)
+      const mw = Math.max(3, Math.min(6, w * 0.22))
+      const mx = x + (w - mw) / 2
+      ctx.fillStyle = 'rgba(255,255,255,0.12)'
+      ctx.fillRect(mx, stage.strikeY - meterH, mw, meterH)
+      ctx.fillStyle = early ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.9)'
+      ctx.fillRect(mx, stage.strikeY - meterH * progress, mw, meterH * progress)
+    }
+    const ended = now >= n.end
+    if (ended && !released) {
+      // Completed and still held: overrun line until release.
+      ctx.fillStyle = rgba(color, 0.9)
+      ctx.fillRect(x, stage.strikeY - 5, w, 2)
+    }
+    const completedAt = released ? (st.releasedAt! >= n.end - 80 ? st.releasedAt! : null) : ended ? n.end : null
+    if (completedAt !== null && now - completedAt < FLASH_MS) {
+      ctx.fillStyle = rgba('#ffffff', 0.8 * (1 - (now - completedAt) / FLASH_MS))
+      ctx.beginPath()
+      ctx.roundRect(x - 2, stage.strikeY - 26, w + 4, 24, radius)
+      ctx.fill()
+    }
+    return
+  }
+
+  // Pending tile
+  const start = session.isStartTile(n)
+  const pulse = start ? 0.75 + 0.25 * Math.sin(performance.now() / 180) ** 2 : 1
+  const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h)
+  g.addColorStop(0, rgba(color, 0.78 * pulse))
+  g.addColorStop(1, rgba(color, 1 * pulse))
+  ctx.fillStyle = g
+  ctx.beginPath()
+  ctx.roundRect(x, r.y, w, r.h, radius)
+  ctx.fill()
+  // Bright bottom edge: the press moment.
+  ctx.fillStyle = 'rgba(255,255,255,0.75)'
+  ctx.fillRect(x + 1, r.bottom - 3, w - 2, 2)
+  if (!n.tap && r.h > 26) {
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'
+    ctx.fillRect(x + 1, r.y + 1, w - 2, 1.5) // top edge: the release moment
+  }
+  if (n.finger && w > 12 && r.h > 18) {
+    ctx.fillStyle = 'rgba(10,14,30,0.85)'
+    ctx.font = `700 ${Math.min(14, w * 0.6)}px -apple-system, sans-serif`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'bottom'
+    ctx.fillText(String(n.finger), x + w / 2, r.bottom - 5)
+  }
+}
+
+function drawChordBridges(ctx: CanvasRenderingContext2D, stage: Stage, v: StageView, notes: ChartNote[], now: number) {
+  const byChord = new Map<number, ChartNote[]>()
+  for (const n of notes) {
+    if (!n.inRange || v.session.judge.state[n.i].status !== 'pending') continue
+    ;(byChord.get(n.chord) ?? byChord.set(n.chord, []).get(n.chord)!).push(n)
+  }
+  for (const group of byChord.values()) {
+    if (group.length < 2) continue
+    const rects = group.map((n) => stage.byMidi.get(n.midi)!).filter(Boolean)
+    const x0 = Math.min(...rects.map((k) => k.x + k.w / 2))
+    const x1 = Math.max(...rects.map((k) => k.x + k.w / 2))
+    const y = stage.strikeY - (group[0].start - now) * v.pxPerMs
+    const hands = new Set(group.map((n) => n.hand))
+    ctx.fillStyle = hands.size > 1 ? 'rgba(255,255,255,0.22)' : rgba(HAND_COLORS[group[0].hand], 0.35)
+    ctx.fillRect(x0, y - 7, x1 - x0, 3)
+  }
+}
+
+/** Notes outside the current range: a muted chip at the nearest edge with the note name. */
+function drawOutOfRange(ctx: CanvasRenderingContext2D, stage: Stage, v: StageView, n: ChartNote, now: number, minH: number) {
+  const above = n.midi > stage.keys.at(-1)!.midi
+  const w = Math.max(30, stage.keys[0].w * 1.3)
+  const x = above ? stage.keysX + stage.keysW - w - 2 : stage.keysX + 2
+  const bottom = stage.strikeY - (n.start - now) * v.pxPerMs
+  const h = Math.max(minH, (n.end - n.start) * v.pxPerMs)
+  if (bottom < 0 || bottom - h > stage.strikeY) return
+  ctx.fillStyle = rgba(OUT_OF_RANGE, 0.35)
+  ctx.strokeStyle = rgba(OUT_OF_RANGE, 0.8)
+  ctx.setLineDash([3, 3])
+  ctx.beginPath()
+  ctx.roundRect(x, bottom - h, w, h, 4)
+  ctx.fill()
+  ctx.stroke()
+  ctx.setLineDash([])
+  ctx.fillStyle = '#e4defc'
+  ctx.font = '600 10px -apple-system, sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'bottom'
+  ctx.fillText(`${above ? '▶' : '◀'} ${noteName(n.midi)}`, x + w / 2, bottom - 3)
+}
+
+/** Left strip drawn like the GX49's control area: pitch and mod wheels, octave LEDs, pedal icon. */
+function drawControlStrip(ctx: CanvasRenderingContext2D, stage: Stage, v: StageView) {
+  const { x, w } = stage.strip
+  const y = stage.strikeY
+  const h = stage.keyboardH
+  ctx.fillStyle = '#111320'
+  ctx.fillRect(x, y, w, h)
+  ctx.fillStyle = '#1a1d2d'
+  ctx.fillRect(x, y, w, 2)
+
+  // Wheels
+  const ww = Math.min(14, w * 0.16)
+  const wh = h * 0.42
+  const wy = y + h * 0.36
+  for (const [i, label] of ['PITCH', 'MOD'].entries()) {
+    const wx = x + w * 0.2 + i * (ww + w * 0.14)
+    ctx.strokeStyle = 'rgba(200,205,225,0.35)'
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    ctx.roundRect(wx, wy, ww, wh, ww / 2)
+    ctx.stroke()
+    ctx.fillStyle = 'rgba(200,205,225,0.4)'
+    ctx.font = '600 7px -apple-system, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'top'
+    ctx.fillText(label, wx + ww / 2, wy + wh + 4)
+  }
+
+  // Octave LEDs: -3..+3, lit at the detected shift.
+  const oct = Math.round(v.octaveShift / 12)
+  const ledY = y + h * 0.14
+  const span = w * 0.8
+  ctx.font = '600 8px -apple-system, sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'bottom'
+  ctx.fillStyle = 'rgba(200,205,225,0.55)'
+  ctx.fillText(`OCT ${oct > 0 ? '+' : ''}${oct}`, x + w / 2, ledY - 4)
+  for (let i = -3; i <= 3; i++) {
+    const cx = x + w * 0.1 + ((i + 3) / 6) * span
+    const lit = i === oct
+    ctx.fillStyle = lit ? (i === 0 ? '#6fdc8c' : '#f2b544') : 'rgba(255,255,255,0.12)'
+    ctx.beginPath()
+    ctx.arc(cx, ledY + 3, lit ? 3.2 : 2.4, 0, Math.PI * 2)
+    ctx.fill()
+  }
+
+  // Pedal icon
+  const px = x + w / 2
+  const py = y + h - 16
+  ctx.fillStyle = v.pedalDown ? '#f2b544' : 'rgba(255,255,255,0.14)'
+  ctx.beginPath()
+  ctx.roundRect(px - 9, py - 6, 18, 10, [5, 5, 2, 2])
+  ctx.fill()
+}

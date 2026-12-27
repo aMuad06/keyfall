@@ -1,4 +1,4 @@
-import { Activity, AlertTriangle, Cable, Check, Keyboard, RotateCcw, Timer, Volume2 } from 'lucide-react'
+import { Activity, AlertTriangle, Cable, Check, Keyboard, Play, RotateCcw, Timer, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
@@ -14,6 +14,17 @@ export function ConnectScreen() {
   return (
     // my-auto centres vertically when there's room and scrolls cleanly when there isn't.
     <div className="m-auto grid w-full max-w-5xl gap-5 md:grid-cols-2">
+      <Card className="md:col-span-2">
+        <CardContent className="flex items-center justify-between gap-4">
+          <div>
+            <div className="font-display text-lg font-semibold">Mia &amp; Sebastian's Theme</div>
+            <div className="text-sm text-muted-foreground">Justin Hurwitz · arr. Joachim Valente · falling tiles on your GX49</div>
+          </div>
+          <Button size="lg" onClick={() => navigate('play')}>
+            <Play /> Play
+          </Button>
+        </CardContent>
+      </Card>
       <div className="flex flex-col gap-5">
         <DeviceCard />
         <SoundCard />

@@ -51,3 +51,61 @@ export function keyAt(keys: KeyRect[], x: number, y: number, height: number): Ke
   }
   return keys.find((k) => !k.black && x >= k.x && x < k.x + k.w) ?? null
 }
+
+/**
+ * The game stage: a GX49-style control strip on the left (wheels + octave LEDs), the keys,
+ * and a slim pedal lane on the right. Highway lanes are the key rectangles themselves,
+ * extended upward, so a tile's edges always equal its key's edges.
+ */
+export type Stage = {
+  width: number
+  height: number
+  strikeY: number
+  keyboardH: number
+  strip: { x: number; w: number }
+  keysX: number
+  keysW: number
+  pedal: { x: number; w: number }
+  /** Absolute key rectangles (x includes keysX). */
+  keys: KeyRect[]
+  byMidi: Map<number, KeyRect>
+}
+
+export function stageLayout(width: number, height: number, lowest: number, count: number): Stage {
+  const stripW = Math.round(Math.min(130, Math.max(60, width * 0.07)))
+  const pedalW = Math.round(Math.min(26, Math.max(14, width * 0.016)))
+  const keysX = stripW
+  const keysW = width - stripW - pedalW
+  const keyboardH = Math.round(Math.max(110, height * 0.24))
+  const keys = layoutKeys(lowest, count, keysW).map((k) => ({ ...k, x: k.x + keysX }))
+  return {
+    width,
+    height,
+    strikeY: height - keyboardH,
+    keyboardH,
+    strip: { x: 0, w: stripW },
+    keysX,
+    keysW,
+    pedal: { x: width - pedalW, w: pedalW },
+    keys,
+    byMidi: new Map(keys.map((k) => [k.midi, k])),
+  }
+}
+
+/** The lane above a key: identical horizontal edges. */
+export function laneRect(stage: Stage, midi: number): { x: number; w: number } | null {
+  const k = stage.byMidi.get(midi)
+  return k ? { x: k.x, w: k.w } : null
+}
+
+/**
+ * Where a tile is drawn, from the clock (never accumulated per frame): its bottom edge
+ * reaches the strike line at `start`, its top edge at `end`.
+ */
+export function tileRect(stage: Stage, midi: number, start: number, end: number, nowMs: number, pxPerMs: number, minH = 0) {
+  const lane = laneRect(stage, midi)
+  if (!lane) return null
+  const bottom = stage.strikeY - (start - nowMs) * pxPerMs
+  const h = Math.max(minH, (end - start) * pxPerMs)
+  return { x: lane.x, w: lane.w, y: bottom - h, h, bottom }
+}

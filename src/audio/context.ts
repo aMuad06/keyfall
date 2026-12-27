@@ -57,3 +57,22 @@ export function latencyInfo() {
     outputMs: ctx.outputLatency * 1000,
   }
 }
+
+/**
+ * Offset (ms) from the performance.now() clock to the audio clock, from the browser's
+ * output timestamp. The game reads `performance.now() + offset` each frame, so tile
+ * positions follow the audio clock while MIDI event timestamps (performance.now based)
+ * convert onto it exactly. Resampled at every start and resume.
+ */
+export function audioClockOffsetMs(): number {
+  const ctx = audioContext()
+  const ts = ctx.getOutputTimestamp()
+  if (ts.performanceTime && ts.contextTime !== undefined) return ts.contextTime * 1000 - ts.performanceTime
+  return ctx.currentTime * 1000 - performance.now()
+}
+
+/** Seconds of delay between scheduling audio and hearing it (buffer + device), plus manual correction. */
+export function outputDelaySec(audioOffsetMs: number): number {
+  const ctx = audioContext()
+  return ctx.baseLatency + ctx.outputLatency + audioOffsetMs / 1000
+}

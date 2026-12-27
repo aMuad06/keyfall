@@ -30,3 +30,16 @@ source.pdf ──scripts/omr.sh──▶ parsed.musicxml + pages/*.png + layout.
    prints the chart as text, measure by measure.
 
 Never fill in notes OMR couldn't read: flag the measure and transcribe from the score with review.
+
+## Hand transcription (cadenzas and other OMR failures)
+
+When OMR drops a passage, re-transcribe it in `corrections.json` instead of patching notes one by one:
+
+- `{"op": "clear", "from": 36, "to": 46}` deletes every note starting in those parsed measures.
+- `{"op": "length", "measure": 36, "beats": "13.5"}` sets an unmetered measure's length; everything after it moves.
+- `{"op": "run", "measure": 36, "beat": 5.5, "hand": "R", "step": "1/2", "notes": ["B3", "C#4", "E#4", "A3+C#4", "r", "Ab4:1/4"]}`
+  writes notes as printed: sharps/flats (`E#4` sounds F4), chords with `+`, rests `r`, and `:<beats>` to override one token's length.
+  `step` and `duration` take fractions, so tuplets are exact (`"step": "16/7", "duration": "8/7"`).
+
+Write sounding pitch (apply 8va yourself) and say so in `reason`. The Mia & Sebastian cadenza (parsed measures 36–46) is transcribed this way,
+with one `reason` per segment describing what's on the page and any reading that needs a second look.
