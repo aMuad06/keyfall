@@ -32,16 +32,22 @@
   - a repeated part started at the 50% ladder instead of 80%;
   - the tempo ladder now moves from the step's own tempo;
   - a single-part cumulative run was titled "Part 1–1".
+- **Pair link and session:** Part 2 linked to Part 1 (60 → 100%), then the cumulative run for Parts 1–2 (70 → 90%). A 15-minute session ran on a sped-up clock: review Part 1, new work on Part 3, the cumulative run, a memory check of Part 1, then the summary.
+- **Octave detection (commit 3024310):** Keyfall now works out the GX49's octave from each press against the notes due. A left-hand octave doubling can't fool it, and the wrong-octave banner and the red ring on the lights wait for a note after a change line. Checked with the dev replay on mm. 36·5–37 and 37–37·3, both playing correctly and with a player who never presses octave.
+- **Display fixes:**
+  - on the game screen, the banners no longer sit behind the pre-run card;
+  - a repeat part shows its skipped stages as "not needed";
+  - the session summary says "next run at X%" and lists reviews still due today separately from those due tomorrow.
 - Test progress and attempts were reset afterwards.
 
 ## Next
 
-1. The user walks through Part 1 on the GX49, from Listen to Together in time; fix what they report.
-2. Still unchecked in the app: a pair link (needs two non-repeat parts learned), a 15-minute session, and mid-run octave re-sync on real hardware.
-3. Small UI issue: on the game screen the octave-mismatch toast sits behind the pre-run card.
-4. The user confirms the flagged cadenza readings (mm. 36 and 46) and approves the chart in Score Check.
-5. Open questions for the user:
+1. The user tests octave changes on the GX49 in Free Practice, measures 36·5 → 37 and then 37 → 37·3, and walks through Part 1. Fix what they report.
+2. Watch for a one-off seen once in testing: the detected range jumped to C5 (lowest note 72) and straight back at the end of a run. It hasn't happened since.
+3. The user confirms the flagged cadenza readings (mm. 36 and 46) and approves the chart in Score Check.
+4. Open questions for the user:
    - stage order after Together in time (currently Memory → pair link → cumulative);
    - parts that start mid-measure in the cadenza;
-   - the repeat threshold (70%).
-6. Then Milestone 8 (import UI) and Milestone 9 (polish and packaging).
+   - the repeat threshold (70%);
+   - 15-minute sessions get only one warm-up review.
+5. Then Milestone 8 (import UI) and Milestone 9 (polish and packaging).

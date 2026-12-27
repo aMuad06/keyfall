@@ -146,7 +146,8 @@ export function sessionSummary(song: Song, plan: LearningPlan, before: SongProgr
     for (const h of ['R', 'L', 'both'] as const) {
       const t0 = a?.ladderTempoPct[h] ?? LEARNING.ladder.start
       const t1 = b.ladderTempoPct[h]
-      if (t1 > t0) lines.push(`${short(p)} ${h === 'both' ? 'together' : h === 'R' ? 'right hand' : 'left hand'}: ${t0}% → ${t1}%`)
+      // The ladder holds the tempo of the next run, so say so: a pass at 80% leaves it at 90%.
+      if (t1 > t0) lines.push(`${short(p)} ${h === 'both' ? 'together' : h === 'R' ? 'right hand' : 'left hand'}: started at ${t0}%, next run at ${t1}%`)
     }
     const drilled = b.drills.filter((d) => d.finishedAt && d.finishedAt >= startedAt)
     for (const d of drilled) lines.push(`${short(p)}: fixed the spot in measure ${song.measures[d.measure - 1]?.number ?? d.measure}`)
@@ -154,13 +155,16 @@ export function sessionSummary(song: Song, plan: LearningPlan, before: SongProgr
   const tomorrow = new Date(now)
   tomorrow.setDate(tomorrow.getDate() + 1)
   tomorrow.setHours(23, 59, 59, 999)
-  const due = plan.parts.filter((p) => {
+  const dueBy = (t: Date) => plan.parts.filter((p) => {
     const r = after.parts[p.id]?.review
-    return r?.dueAt && new Date(r.dueAt) <= tomorrow
+    return r?.dueAt && new Date(r.dueAt) <= t
   })
+  const dueNow = dueBy(now)
+  const due = dueBy(tomorrow).filter((p) => !dueNow.includes(p))
   if (!lines.length) lines.push('No stage changes this time. That is normal: steady runs are what move the ladder next time.')
   const c = connected(song, plan, after)
   if (c.parts) lines.push(`Connected: measures ${song.measures[c.fromMeasure - 1]?.number}–${song.measures[c.toMeasure - 1]?.number} (${Math.round(c.fraction * 100)}% of the song)`)
-  lines.push(due.length ? `Due tomorrow: ${due.map(short).join(', ')}` : 'Nothing due for review tomorrow.')
+  if (dueNow.length) lines.push(`Still due for review: ${dueNow.map(short).join(', ')}`)
+  lines.push(due.length ? `Due tomorrow: ${due.map(short).join(', ')}` : 'Nothing else due for review tomorrow.')
   return lines
 }

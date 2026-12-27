@@ -403,6 +403,11 @@ describe('daily session', () => {
     expect(sessionStep(song, plan, p, sess, now).block!.kind).toBe('new')
     const lines = sessionSummary(song, plan, newSongProgress(song.id), p, T0.toISOString(), now)
     expect(lines.some((l) => l.includes('Part 1: passed'))).toBe(true)
+    // Parts already due at the end of the session are not "due tomorrow".
+    const dueNow = lines.find((l) => l.startsWith('Still due for review'))
+    const tomorrow = lines.find((l) => l.startsWith('Due tomorrow'))
+    if (dueNow && tomorrow) for (const name of dueNow.split(': ')[1].split(', ')) expect(tomorrow).not.toContain(name)
+    expect(lines.some((l) => /started at \d+%, next run at \d+%/.test(l))).toBe(true)
   })
 })
 
