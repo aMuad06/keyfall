@@ -82,6 +82,13 @@ export function registerSongs(opts: { isDev: boolean; rendererDir: string }) {
     // goes to userData.
     const dir = opts.isDev && isBundled(id) ? join(bundledDir, id) : join(userDir(), id)
     mkdirSync(dir, { recursive: true })
+    // Every saved file carries a schema version (readers ignore the extra field).
+    try {
+      const obj = JSON.parse(content)
+      if (obj && typeof obj === 'object' && !Array.isArray(obj) && obj.schemaVersion === undefined) content = JSON.stringify({ schemaVersion: 1, ...obj }, null, 2)
+    } catch {
+      throw new Error(`Refused to write ${name}: not valid JSON`)
+    }
     writeFileSync(join(dir, `${name}.tmp`), content)
     renameSync(join(dir, `${name}.tmp`), join(dir, name))
     return join(dir, name)

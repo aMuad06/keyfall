@@ -15,6 +15,7 @@ import { navigate, piano } from '../runtime'
 import { OsmdPane } from './OsmdPane'
 import { PagePane } from './PagePane'
 import { MeasureRoll } from './MeasureRoll'
+import { measureLabel } from '@/songs/measures'
 
 type Loaded = { src: SongSource; song: Song; results: AppliedOp[]; displayXml: string }
 
@@ -231,7 +232,7 @@ export function ScoreCheck({ songId }: { songId: string }) {
 
       <div className={`grid min-h-0 flex-1 ${hasPages ? 'grid-cols-2' : 'grid-cols-1'}`}>
         {hasPages && (
-          <PagePane base={data.src.base} layout={data.src.layout} selected={selected} onSelect={setSelected} review={review} flagged={flagged} />
+          <PagePane base={data.src.base} layout={data.src.layout} selected={selected} onSelect={setSelected} review={review} flagged={flagged} labelFor={(i) => measureLabel(song, i)} />
         )}
         <div className={`flex min-h-0 flex-col ${hasPages ? 'border-l' : 'mx-auto w-full max-w-5xl'}`}>
           {data.displayXml ? (
@@ -259,10 +260,10 @@ export function ScoreCheck({ songId }: { songId: string }) {
               </Button>
               <div className="min-w-0">
                 <p className="text-lg font-semibold tabular">
-                  Measure {selected}
+                  Measure {measureLabel(song, selected)}
                   <span className="ml-2 text-[15px] font-normal text-muted-foreground">
-                    printed {measure.number}
-                    {measure.segment ? ` (part ${measure.segment + 1})` : ''} · {measure.durationBeats} beats
+                    {measureLabel(song, selected).includes('·') ? `cadenza segment ${measure.segment + 1} of printed m. ${measure.number} · ` : ''}
+                    {+measure.durationBeats.toFixed(3)} beats
                   </span>
                 </p>
               </div>

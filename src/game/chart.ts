@@ -82,11 +82,8 @@ export type ChartOptions = {
   count: number
 }
 
-export function measureLabel(song: Song, index: number): string {
-  const m = song.measures[index - 1]
-  if (!m) return String(index)
-  return m.segment ? `${m.number}·${m.segment + 1}` : String(m.number)
-}
+import { measureLabel } from '@/songs/measures'
+export { measureLabel }
 
 /** Build the tiles for a section of a song at a practice tempo and keyboard range. */
 export function buildChart(song: Song, o: ChartOptions): Chart {

@@ -19,6 +19,15 @@ declare global {
         get: (songId: string) => Promise<unknown>
         set: (songId: string, data: unknown) => Promise<void>
       }
+      data: {
+        problems: () => Promise<{ file: string; movedTo: string; reason: string }[]>
+        info: () => Promise<{ folder: string; backups: string[]; keep: number }>
+        backup: () => Promise<string | null>
+        exportAll: () => Promise<string | null>
+        importPick: () => Promise<null | { ok: true; file: string; exportedAt: string; appVersion: string; songs: number; attempts: number } | { ok: false; file: string; error: string }>
+        importApply: (file: string, confirm: string) => Promise<string | null>
+        reset: (scope: 'progress' | 'everything', confirm: string) => Promise<string | null>
+      }
       setFullScreen: (on: boolean) => Promise<void>
       songs: {
         write: (id: string, name: 'review.json' | 'song.json' | 'parts.json' | 'meta.json' | 'import.json', content: string) => Promise<string>

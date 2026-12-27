@@ -1,5 +1,6 @@
 import type { HandSel } from '@/game/chart'
 import type { Song } from '@/songs/types'
+import { measureLabel } from '@/songs/measures'
 import { LEARNING } from './learning.config'
 import { ladderStep, type LadderMove } from './ladder'
 import { applyReview, dayKey, isDue, startReview, type ReviewState } from './review'
@@ -309,7 +310,7 @@ export function drillStep(song: Song, _plan: LearningPlan, prog: SongProgress, p
   const to = Math.min(part.toBeat, measureEnd(song, d.measure))
   const hk = handKey(d.hand)
   const ladder = pp.ladderTempoPct[hk]
-  const label = `m. ${song.measures[d.measure - 1] ? (song.measures[d.measure - 1].segment ? `${song.measures[d.measure - 1].number}·${song.measures[d.measure - 1].segment + 1}` : song.measures[d.measure - 1].number) : d.measure}`
+  const label = `m. ${measureLabel(song, d.measure)}`
   const common = { partId: part.id, hands: d.hand, accompaniment: false }
   if (d.phase === 'wait')
     return {

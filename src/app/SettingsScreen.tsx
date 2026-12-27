@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Cable, Check, Gauge, Gamepad2, Palette, Volume2 } from 'lucide-react'
+import { Cable, Check, Database, Gauge, Gamepad2, Palette, Volume2 } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -24,6 +25,7 @@ export function SettingsScreen() {
       <Device />
       <Judging />
       <MidiLearn />
+      <DataSection />
     </div>
   )
 }
@@ -365,4 +367,122 @@ function MidiLearn() {
       <p className="text-[13px] text-muted-foreground">These work on the game screen. In a Learning Path step, tempo, loop and mode are set by the step.</p>
     </Section>
   )
+}
+
+// --- Data ---
+
+type ImportInfo = Awaited<ReturnType<NonNullable<typeof window.keyfall>['data']['importPick']>>
+
+function DataSection() {
+  const [info, setInfo] = useState<{ folder: string; backups: string[]; keep: number } | null>(null)
+  const [pending, setPending] = useState<ImportInfo>(null)
+  const [resetOpen, setResetOpen] = useState(false)
+  const [scope, setScope] = useState<'progress' | 'everything'>('progress')
+  const [typed, setTyped] = useState('')
+  const api = window.keyfall?.data
+  const refresh = () => void api?.info().then(setInfo)
+  useEffect(refresh, []) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!api) return null
+  const last = info?.backups.at(-1)
+  return (
+    <Section icon={<Database className="size-4" />} title="Data">
+      <p className="-mt-1 text-[15px] text-muted-foreground">
+        Progress, attempts, settings and calibration are saved on this Mac. Keyfall keeps the last {info?.keep ?? 5} automatic backups (daily, and before any import, reset or
+        format upgrade){last ? `; newest ${backupLabel(last)}` : ''}.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          onClick={async () => {
+            const f = await api.exportAll()
+            if (f) toast.success('Exported', { description: f })
+          }}
+        >
+          Export all progress…
+        </Button>
+        <Button variant="outline" onClick={async () => setPending(await api.importPick())}>
+          Import from a file…
+        </Button>
+        <Button
+          variant="outline"
+          onClick={async () => {
+            const d = await api.backup()
+            refresh()
+            toast.success(d ? 'Backup saved' : 'Nothing to back up yet')
+          }}
+        >
+          Back up now
+        </Button>
+        <Button variant="ghost" className="text-destructive" onClick={() => (setResetOpen(true), setTyped(''))}>
+          Reset…
+        </Button>
+      </div>
+
+      {pending && !pending.ok && (
+        <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-[15px]">
+          That file can't be imported: {pending.error} Choose a file made with Export all progress.
+        </p>
+      )}
+      {pending && pending.ok && (
+        <div className="flex flex-col gap-3 rounded-lg border border-primary/40 bg-primary/5 p-4" role="alertdialog" aria-label="Confirm import">
+          <p className="text-[15px]">
+            Exported {new Date(pending.exportedAt).toLocaleString()} from Keyfall {pending.appVersion}: progress for {pending.songs} song{pending.songs === 1 ? '' : 's'},{' '}
+            {pending.attempts} recorded run{pending.attempts === 1 ? '' : 's'}.
+          </p>
+          <p className="text-[15px] text-muted-foreground">This replaces everything saved now. Your current data is backed up first, then Keyfall reloads.</p>
+          <div className="flex gap-2">
+            <Button onClick={() => void api.importApply(pending.file, 'REPLACE')}>Replace my data with this file</Button>
+            <Button variant="ghost" onClick={() => setPending(null)}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+      {resetOpen && (
+        <div className="flex flex-col gap-3 rounded-lg border border-destructive/50 bg-destructive/5 p-4" role="alertdialog" aria-label="Confirm reset">
+          <Row label="What to reset" htmlFor="reset-scope">
+            <Choice
+              id="reset-scope"
+              value={scope}
+              onChange={setScope}
+              options={[
+                ['progress', 'Progress and attempts'],
+                ['everything', 'Everything, settings too'],
+              ]}
+            />
+          </Row>
+          <p className="text-[15px] text-muted-foreground">
+            {scope === 'progress'
+              ? 'Deletes Learning Path progress, every recorded run and chart approvals. Settings and calibration stay.'
+              : 'Deletes progress, runs, approvals, settings and calibration. Keyfall starts as on first launch.'}{' '}
+            A backup is saved first.
+          </p>
+          <label className="text-[15px]" htmlFor="reset-confirm">
+            Type RESET to confirm
+          </label>
+          <input
+            id="reset-confirm"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            className="h-9 w-48 rounded-md border bg-background px-3 text-[15px] select-text"
+            autoComplete="off"
+          />
+          <div className="flex gap-2">
+            <Button variant="destructive" disabled={typed !== 'RESET'} onClick={() => void api.reset(scope, typed)}>
+              Reset
+            </Button>
+            <Button variant="ghost" onClick={() => setResetOpen(false)}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+      {info && <p className="text-[13px] text-muted-foreground select-text">Folder: {info.folder}</p>}
+    </Section>
+  )
+}
+
+const backupLabel = (dir: string) => {
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})/.exec(dir)
+  return m ? `${m[1]} ${m[2]}:${m[3]}` : dir
 }

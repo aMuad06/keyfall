@@ -1,4 +1,5 @@
 import type { Song } from '@/songs/types'
+import { measureLabel } from '@/songs/measures'
 import { beatToSeconds } from '@/songs/tempo'
 import { LEARNING } from './learning.config'
 import type { LearningPlan, Part } from './parts'
@@ -150,7 +151,7 @@ export function sessionSummary(song: Song, plan: LearningPlan, before: SongProgr
       if (t1 > t0) lines.push(`${short(p)} ${h === 'both' ? 'together' : h === 'R' ? 'right hand' : 'left hand'}: started at ${t0}%, next run at ${t1}%`)
     }
     const drilled = b.drills.filter((d) => d.finishedAt && d.finishedAt >= startedAt)
-    for (const d of drilled) lines.push(`${short(p)}: fixed the spot in measure ${song.measures[d.measure - 1]?.number ?? d.measure}`)
+    for (const d of drilled) lines.push(`${short(p)}: fixed the spot in measure ${measureLabel(song, d.measure)}`)
   }
   const tomorrow = new Date(now)
   tomorrow.setDate(tomorrow.getDate() + 1)

@@ -1,7 +1,7 @@
 import { app, BrowserWindow, net, protocol, session, shell } from 'electron'
 import { join, normalize, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { registerAttemptIpc, registerLearningIpc, registerStoreIpc } from './store'
+import { prepareData, registerAttemptIpc, registerDataIpc, registerLearningIpc, registerStoreIpc } from './store'
 import { registerSongs, SONG_SCHEME } from './songs'
 
 const DEV_URL = process.env['ELECTRON_RENDERER_URL']
@@ -104,7 +104,9 @@ function createWindow(): void {
 
 app.whenReady().then(() => {
   registerAppProtocol()
+  prepareData()
   registerStoreIpc()
+  registerDataIpc()
   registerSongs({ isDev: !!DEV_URL, rendererDir: RENDERER_DIR })
   registerAttemptIpc()
   registerLearningIpc()

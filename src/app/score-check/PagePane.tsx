@@ -8,10 +8,12 @@ type Props = {
   onSelect: (m: number) => void
   review: Review
   flagged: Set<number>
+  /** Printed label for a measure position ("36·2"). */
+  labelFor: (index: number) => string
 }
 
 /** The printed pages with every measure as a clickable box; the selected one is outlined. */
-export function PagePane({ base, layout, selected, onSelect, review, flagged }: Props) {
+export function PagePane({ base, layout, selected, onSelect, review, flagged, labelFor }: Props) {
   const selRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     selRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
@@ -35,7 +37,7 @@ export function PagePane({ base, layout, selected, onSelect, review, flagged }: 
                   <button
                     key={m.index}
                     ref={isSel ? selRef : undefined}
-                    aria-label={`Measure ${m.index}`}
+                    aria-label={`Measure ${labelFor(m.index)}`}
                     onClick={() => onSelect(m.index)}
                     className={`absolute rounded-sm transition-colors ${
                       isSel
@@ -58,7 +60,7 @@ export function PagePane({ base, layout, selected, onSelect, review, flagged }: 
                         isSel ? 'bg-primary text-primary-foreground' : 'bg-black/55 text-white'
                       }`}
                     >
-                      {m.index}
+                      {labelFor(m.index)}
                       {flagged.has(m.index) ? ' ⚑' : ''}
                     </span>
                   </button>

@@ -45,6 +45,14 @@ export async function startRuntime() {
   await loadGamePrefs()
   await loadSettings()
   installControls()
+  // Save files that couldn't be read were set aside (never overwritten): say so plainly.
+  void window.keyfall?.data?.problems().then((ps) => {
+    for (const p of ps)
+      toast.error(`A save file couldn't be read: ${p.file}`, {
+        description: `It was moved to ${p.movedTo} and Keyfall started fresh for it. Restore from a backup in Settings → Data if you need it. (${p.reason})`,
+        duration: 20000,
+      })
+  })
   if (!setupSeen) useDevice.setState({ route: 'setup' })
 
   // The buffer size is fixed when the context is created, so it applies from launch.

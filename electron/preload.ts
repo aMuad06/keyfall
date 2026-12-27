@@ -18,6 +18,15 @@ contextBridge.exposeInMainWorld('keyfall', {
     get: (songId: string) => ipcRenderer.invoke('learning:get', songId),
     set: (songId: string, data: unknown) => ipcRenderer.invoke('learning:set', songId, data) as Promise<void>,
   },
+  data: {
+    problems: () => ipcRenderer.invoke('data:problems'),
+    info: () => ipcRenderer.invoke('data:info'),
+    backup: () => ipcRenderer.invoke('data:backup') as Promise<string | null>,
+    exportAll: () => ipcRenderer.invoke('data:export') as Promise<string | null>,
+    importPick: () => ipcRenderer.invoke('data:import-pick'),
+    importApply: (file: string, confirm: string) => ipcRenderer.invoke('data:import-apply', file, confirm) as Promise<string | null>,
+    reset: (scope: 'progress' | 'everything', confirm: string) => ipcRenderer.invoke('data:reset', scope, confirm) as Promise<string | null>,
+  },
   setFullScreen: (on: boolean) => ipcRenderer.invoke('win:fullscreen', on) as Promise<void>,
   songs: {
     write: (id: string, name: 'review.json' | 'song.json' | 'parts.json' | 'meta.json' | 'import.json', content: string) =>
