@@ -375,10 +375,15 @@ export function fullSteps(song: Song, plan: LearningPlan, prog: SongProgress): {
 const allStagesTo = (pp: PartProgress, n: StageNum) => (STAGES.slice(0, n) as { n: StageNum }[]).every((s) => pp.passed[s.n])
 
 /** The stages a part still recommends, in order (a repeat of a learned part skips to 7). */
+/** A repeat of a part already learned through Together in time starts at stage 7. */
+export function skipsToTogether(plan: LearningPlan, prog: SongProgress, part: Part): boolean {
+  const src = repeatSource(plan, part)
+  return !!src && !!prog.parts[src.id]?.passed[7]
+}
+
 export function remainingStages(plan: LearningPlan, prog: SongProgress, part: Part): StageNum[] {
   const pp = partProgress(prog, part.id)
-  const src = repeatSource(plan, part)
-  const order: StageNum[] = src && prog.parts[src.id]?.passed[7] ? [7, 8] : [1, 2, 3, 4, 5, 6, 7, 8]
+  const order: StageNum[] = skipsToTogether(plan, prog, part) ? [7, 8] : [1, 2, 3, 4, 5, 6, 7, 8]
   return order.filter((n) => !pp.passed[n])
 }
 
@@ -768,17 +773,28 @@ export function cancelDrill(progress: SongProgress, partId: string): SongProgres
 }
 
 /** The status of a stage dot on the Learning Path. */
-export function stageStatus(prog: SongProgress, part: Part, n: StageNum): 'passed' | 'current' | 'todo' {
+export type StageStatus = 'passed' | 'skipped' | 'current' | 'todo'
+
+/** With the plan, stages a repeat part skips (its source is learned) read 'skipped'. */
+export function stageStatus(prog: SongProgress, part: Part, n: StageNum, plan?: LearningPlan): StageStatus {
   const pp = prog.parts[part.id]
   if (pp?.passed[n]) return 'passed'
-  return (pp?.stage ?? 1) === n ? 'current' : 'todo'
+  if (plan && n < 7 && skipsToTogether(plan, prog, part)) return 'skipped'
+  const current = plan ? remainingStages(plan, prog, part)[0] : (pp?.stage ?? 1)
+  return current === n ? 'current' : 'todo'
 }
 
 /** Group status for the five dots: Listen, RH, LH, Together, Memory. */
-export function groupStatus(prog: SongProgress, part: Part, group: (typeof STAGES)[number]['group']): 'passed' | 'partial' | 'current' | 'todo' {
+export function groupStatus(
+  prog: SongProgress,
+  part: Part,
+  group: (typeof STAGES)[number]['group'],
+  plan?: LearningPlan,
+): 'passed' | 'skipped' | 'partial' | 'current' | 'todo' {
   const ns = STAGES.filter((s) => s.group === group).map((s) => s.n)
-  const st = ns.map((n) => stageStatus(prog, part, n))
-  if (st.every((s) => s === 'passed')) return 'passed'
+  const st = ns.map((n) => stageStatus(prog, part, n, plan))
+  if (st.every((s) => s === 'skipped')) return 'skipped'
+  if (st.every((s) => s === 'passed' || s === 'skipped')) return 'passed'
   if (st.includes('current')) return 'current'
   if (st.includes('passed')) return 'partial'
   return 'todo'

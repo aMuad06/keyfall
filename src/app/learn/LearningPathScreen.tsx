@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { measureLabel } from '@/game/chart'
 import { beatToSeconds, bpmAt } from '@/songs/load'
 import { settingLabel } from '@/songs/zones'
-import type { Part } from '@/learning/parts'
+import type { LearningPlan, Part } from '@/learning/parts'
 import { LEARNING } from '@/learning/learning.config'
 import { coachingCard } from '@/learning/coaching'
 import { ladderSteps } from '@/learning/ladder'
@@ -44,6 +44,7 @@ const GROUPS = ['Listen', 'RH', 'LH', 'Together', 'Memory'] as const
 const DOT: Record<string, string> = {
   passed: 'bg-success',
   partial: 'bg-success/45',
+  skipped: 'bg-success/25',
   current: 'bg-primary ring-2 ring-primary/30',
   todo: 'bg-white/12',
 }
@@ -170,6 +171,7 @@ export function LearningPathScreen({ songId }: { songId: string }) {
               key={p.id}
               part={p}
               progress={progress}
+              plan={plan}
               grow={(p.toBeat - p.fromBeat) / totalBeats}
               current={cur?.id === p.id}
               selected={selected?.id === p.id}
@@ -181,6 +183,7 @@ export function LearningPathScreen({ songId }: { songId: string }) {
         <div className="mt-2 flex flex-wrap gap-4 text-[12px] text-muted-foreground">
           <span>Dots, top to bottom: Listen · Right hand · Left hand · Together · Memory</span>
           <Legend cls={DOT.passed} label="passed" />
+          <Legend cls={DOT.skipped} label="not needed (repeat of a learned part)" />
           <Legend cls={DOT.current} label="current" />
           <Legend cls={DOT.todo} label="to do" />
         </div>
@@ -201,14 +204,14 @@ function Legend({ cls, label }: { cls: string; label: string }) {
   )
 }
 
-function PartTile(props: { part: Part; progress: SongProgress; grow: number; current: boolean; selected: boolean; label: string; onClick: () => void }) {
+function PartTile(props: { part: Part; progress: SongProgress; plan: LearningPlan; grow: number; current: boolean; selected: boolean; label: string; onClick: () => void }) {
   const { part, progress } = props
   const pp = progress.parts[part.id]
   const os = part.octaveSetting
   const oct = os.L === os.R && os.R === os.both ? settingLabel(os.both).replace('Octave ', 'Oct ') : `Oct ${os.both > 0 ? '+' : ''}${os.both}*`
   // Only the part being taught shows a "current" stage; others show what's passed.
   const status = (g: (typeof GROUPS)[number]) => {
-    const st = groupStatus(progress, part, g)
+    const st = groupStatus(progress, part, g, props.plan)
     return st === 'current' && !props.current ? 'todo' : st
   }
   const due = pp?.passed[7] && pp.review.dueAt ? (isDue(pp.review, new Date()) ? 'Review due' : `Review ${fmtDay(pp.review.dueAt)}`) : null

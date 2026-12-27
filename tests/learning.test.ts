@@ -22,6 +22,7 @@ import {
   stageStep,
   startDrill,
   STAGES,
+  groupStatus,
   type RunOutcome,
   type SongProgress,
   type Step,
@@ -275,6 +276,9 @@ describe('linking parts', () => {
     const r = run(p, s, graded(95, 80))
     expect(r.result.headline).toBe('Passed: moving to 90%')
     expect(stageStep(plan, r.progress, plan.parts[1], 7).tempoPct).toBe(90)
+    // Its earlier stages read as not needed, and the Together dot as passed once stage 7 is.
+    expect(groupStatus(r.progress, plan.parts[1], 'RH', plan)).toBe('skipped')
+    expect(groupStatus(p, plan.parts[1], 'Together', plan)).toBe('current')
   })
 
   it('backward chaining starts from the last part and links into the following part', () => {
