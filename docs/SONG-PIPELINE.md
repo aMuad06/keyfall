@@ -23,9 +23,15 @@ source.pdf ──scripts/omr.sh──▶ parsed.musicxml + pages/*.png + layout.
    2.5 = the "and" of 2). Ops: `remove`, `add`, `change`, `shift` (range transpose, e.g. a
    missed 8va), `tempo`, `flag` (review note). `parse.ignoreOctaveShifts` drops false 8va
    brackets. Every op reports whether it matched; nothing fails silently.
-5. **Review.** Score Check (dev builds: "Score Check" in the title bar). Mark each measure
-   "matches" (Enter) or "something's wrong" (I, with a note). Marks save to `review.json`.
-   Approving needs every measure marked and no open flags; it writes `song.json`.
+5. **Review.** Score Check (Library → Score Check, or the Learning Path's "Chart not yet
+   approved" badge). Mark measures "matches" (Enter) or "something's wrong" (I, with a note).
+   Doubtful readings are `flag` ops, which can carry an `alternative` (ops applied only if
+   chosen). The **Review queue** walks just the flagged measures: play the reading or the
+   alternative, then Approve (A) or Use alternative (U). Decisions save to `review.json`.
+   "Approve chart" needs every flag decided and every correction applied; it writes
+   `song.json`. Changing a decision afterwards clears the approval.
+   `node scripts/score-check.ts` runs the automatic checks (durations, ties, accidentals,
+   ottava, hand spans); see `docs/score-review.md`.
 6. **Report.** `node scripts/song-report.mjs assets/songs/<id> [--raw] [--measures a-b]`
    prints the chart as text, measure by measure.
 

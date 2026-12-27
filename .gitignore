@@ -7,3 +7,5 @@ release/
 
 # Audiveris working files (regenerate with scripts/omr.sh)
 assets/songs/*/omr/
+test-results/
+playwright-report/

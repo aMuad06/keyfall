@@ -17,6 +17,11 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 
+def num(v):
+    """Audiveris writes pixel coordinates as integers or, in newer versions, decimals."""
+    return round(float(v))
+
+
 def main():
     book_path, song_dir = sys.argv[1], sys.argv[2]
     pages_dir = os.path.join(song_dir, "pages")
@@ -31,7 +36,7 @@ def main():
         for page_no, sheet in enumerate(sheets, start=1):
             root = ET.fromstring(z.read(f"{sheet}/{sheet}.xml"))
             pic = root.find("picture")
-            width, height = int(pic.get("width")), int(pic.get("height"))
+            width, height = num(pic.get("width")), num(pic.get("height"))
             out = f"page-{page_no}.png"
             with open(os.path.join(pages_dir, out), "wb") as f:
                 f.write(z.read(f"{sheet}/BINARY.png"))
@@ -39,7 +44,7 @@ def main():
 
             for sys_el in root.iter("system"):
                 ys = [
-                    int(p.get("y"))
+                    num(p.get("y"))
                     for staff in sys_el.iter("staff")
                     for line in staff.iter("line")
                     for p in line.iter("point")
@@ -54,8 +59,8 @@ def main():
                         "index": index,
                         "page": page_no,
                         "system": int(sys_el.get("id")),
-                        "x0": int(stack.get("left")),
-                        "x1": int(stack.get("right")),
+                        "x0": num(stack.get("left")),
+                        "x1": num(stack.get("right")),
                         "y0": round(top - pad),
                         "y1": round(bottom + pad),
                     })

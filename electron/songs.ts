@@ -24,7 +24,8 @@ const IMPORT_EXT: Record<string, SongKind> = { '.pdf': 'pdf', '.musicxml': 'musi
 export function registerSongs(opts: { isDev: boolean; rendererDir: string }) {
   const bundledDir = opts.isDev ? join(app.getAppPath(), 'assets', 'songs') : join(opts.rendererDir, 'songs')
   const userDir = () => join(app.getPath('userData'), 'songs')
-  const scriptsDir = opts.isDev ? join(app.getAppPath(), 'scripts') : join(process.resourcesPath, 'scripts')
+  // OMR scripts ship as extraResources in the packaged app; otherwise they're in the repo.
+  const scriptsDir = app.isPackaged ? join(process.resourcesPath, 'scripts') : join(__dirname, '../../scripts') // out/main → repo
   const isBundled = (id: string) => existsSync(join(bundledDir, id, 'parsed.musicxml'))
   const readJson = <T>(file: string): T | null => {
     try {

@@ -24,6 +24,7 @@ if (TEST_HOOKS) {
         learning: learning.useLearning,
         library: useLibrary,
         state: device.useDevice.getState,
+        device: device.useDevice,
         live: live.liveInput,
         audioContext: () => audio.audioContext(),
         latency: () => lat.latencyMonitor.stats(),

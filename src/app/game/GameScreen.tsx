@@ -494,8 +494,23 @@ export function GameScreen({ songId }: { songId: string }) {
         },
         result: () => {
           const r = useGame.getState().result
-          return r && { closeness: r.report.closeness, grade: r.report.grade, sub: r.report.sub, detail: r.report.detail, verdict: r.report.tempoVerdict, mode: r.attempt.mode }
+          return (
+            r && {
+              closeness: r.report.closeness,
+              grade: r.report.grade,
+              sub: r.report.sub,
+              detail: r.report.detail,
+              verdict: r.report.tempoVerdict,
+              explanations: r.report.explanations,
+              mode: r.attempt.mode,
+              completed: r.attempt.summary?.completed,
+              counts: { matched: r.report.alignment.matches.length, wrong: r.report.alignment.wrong.length, missed: r.report.alignment.missed.length, extra: r.report.alignment.extra.length },
+              input: { reference: chartReference(r.chart), events: r.attempt.events, pedal: r.attempt.pedal, targetBpm: r.chart.targetBpm, realBpm: r.chart.realBpm },
+            }
+          )
         },
+        /** Song time on the session clock (ms), to check that Wait mode holds time. */
+        now: () => sessionRef.current?.now(),
       },
     }
   }, [startRun, goNext, summary])

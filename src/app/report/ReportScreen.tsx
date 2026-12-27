@@ -27,7 +27,10 @@ export function ReportScreen() {
     const again = () => navigate('play') // same as "Play again"
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || (e.target instanceof Element && e.target.closest('input, textarea, button'))) return
+      const target = e.target instanceof Element ? e.target : null
+      if (e.metaKey || e.ctrlKey || target?.closest('input, textarea')) return
+      // A focused button keeps Enter and Space for itself; letters and Esc always work.
+      if ((e.key === 'Enter' || e.key === ' ') && target?.closest('button')) return
       if (e.key === 'Escape') navigate(inStep() ? 'learn' : 'play')
       else if (e.key.toLowerCase() === 'r') again()
       else if (!inStep() && (e.key === 'Enter' || e.key === ' ')) {

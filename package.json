@@ -33,6 +33,7 @@
   },
   "devDependencies": {
     "@julusian/midi": "^3.9.0",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
@@ -89,7 +90,7 @@
       "darkModeSupport": true,
       "minimumSystemVersion": "12.0",
       "extendInfo": {
-        "NSHumanReadableCopyright": "\u00a9 2026 Keyfall"
+        "NSHumanReadableCopyright": "© 2026 Keyfall"
       },
       "notarize": false
     },
@@ -117,6 +118,6 @@
       ]
     },
     "npmRebuild": false,
-    "copyright": "\u00a9 2026 Keyfall"
+    "copyright": "© 2026 Keyfall"
   }
 }

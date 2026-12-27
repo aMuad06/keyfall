@@ -65,7 +65,15 @@ export function planReplay(notes: ReplayNote[], o: ReplayOptions = {}): { events
   const firstChord = sorted[0].chord
   const events: ReplayEvent[] = []
   const key = (m: number, shift: number) => Math.max(0, Math.min(127, m - shift))
-  sorted.forEach((n, i) => {
+  // A real key can't go down while it is already down: track when each key is busy, and
+  // move a wrong or extra note to another key (or leave the extra out) rather than collide.
+  const busy = new Map<number, [number, number][]>()
+  const free = (k: number, from: number, to: number) => !(busy.get(k) ?? []).some(([a, b]) => from < b + 5 && a < to + 5)
+  const take = (k: number, from: number, to: number) => busy.set(k, [...(busy.get(k) ?? []), [from, to]])
+  const timed = sorted.map((n) => ({ n, on: Math.max(0, (n.start - t0) / speed), len: Math.max(10, ((n.end - n.start) * hold) / speed) }))
+  // The written notes reserve their keys first (at written timing), so errors avoid them.
+  for (const { n, on, len } of timed) take(key(n.midi, n.shift), on, on + len)
+  timed.forEach(({ n, on: written, len }, i) => {
     const first = n.chord === firstChord
     const nth = i + 1
     if (!first && o.dropEvery && nth % o.dropEvery === 0) {
@@ -73,20 +81,26 @@ export function planReplay(notes: ReplayNote[], o: ReplayOptions = {}): { events
       return
     }
     const err = first ? 0 : (o.offsetMs ?? 0) + (o.jitterMs ? (rand() * 2 - 1) * o.jitterMs : 0)
-    const on = Math.max(0, (n.start - t0) / speed + err)
-    const len = Math.max(10, ((n.end - n.start) * hold) / speed)
-    let midi = n.midi
+    const on = Math.max(0, written + err)
+    let k = key(n.midi, n.shift)
     if (!first && o.wrongEvery && nth % o.wrongEvery === 0) {
-      midi += 1
-      summary.wrong++
+      const alt = [k + 1, k - 1, k + 2, k - 2].find((x) => free(x, on, on + len))
+      if (alt !== undefined) {
+        k = alt
+        take(k, on, on + len)
+        summary.wrong++
+      }
     }
-    const k = key(midi, n.shift)
     events.push({ at: on, msg: [0x90, k, vel] }, { at: on + len, msg: [0x80, k, 0] })
     summary.notes++
     if (!first && o.extraEvery && nth % o.extraEvery === 0) {
-      const x = key(n.midi + 4, n.shift)
-      events.push({ at: on + 1, msg: [0x90, x, vel] }, { at: on + Math.min(len, 120), msg: [0x80, x, 0] })
-      summary.extra++
+      const xl = Math.min(len, 120)
+      const x = [4, 3, 5, -3, -4].map((d) => key(n.midi + d, n.shift)).find((c) => free(c, on, on + xl))
+      if (x !== undefined) {
+        take(x, on, on + xl)
+        events.push({ at: on + 1, msg: [0x90, x, vel] }, { at: on + xl, msg: [0x80, x, 0] })
+        summary.extra++
+      }
     }
   })
   // Releases before presses at the same instant, so a repeated key re-strikes cleanly.
