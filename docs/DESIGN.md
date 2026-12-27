@@ -86,3 +86,11 @@ Engine: `src/learning/` (pure, unit-tested). All thresholds in `learning.config.
 `userData/learning/<song>.json`; Learning Path attempts are ordinary Attempts tagged with `step`, so they count in the progress chart.
 One-hand stages show the other hand as faint outlines (or hidden), and can let a soft FM voice (`src/audio/accompaniment.ts`)
 play it: off by default, one-hand stages only, never graded.
+
+## Brand (v1.0.0)
+
+- **Mark:** a falling amber tile meets a white key at a glowing strike line, on a night-blue rounded square: the whole game in one picture. No text in the icon.
+- **Sizes:** `assets/brand/logo.svg` (128 px and up) and `logo-small.svg` (a 16-unit pixel grid for 16 and 32 px, crisp edges). The app's `<Logo>` picks between them by size.
+- **Also:** `logo-wordmark.svg`, `logo-mono.svg` (black template for the macOS menu bar), and `dmg-background.svg` (light, because Finder labels are black).
+- **Colours:** night `#1c2142 → #0b0d1a`, tile amber `#f2b544`, strike line `#ffdb90`, key `#f6f2e8`.
+- **Renders:** `docs/brand/` (16, 32, 128, 512, 1024). `build/icon.icns` is built with iconutil from these.

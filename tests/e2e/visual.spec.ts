@@ -41,6 +41,8 @@ test('screenshot matrix', async () => {
     await freePractice(page, { mode: 'flow', startMeasure: 1, endMeasure: 4, tempoPct: 70 })
     await playChart(page, kb, { wrongEvery: 9, offsetMs: 30, jitterMs: 25, seed: 4 })
     await result(page)
+    // Keep the report (each Free Practice run starts by clearing it).
+    await kf(page, '(window.__kfReport = k.gameStore.getState().result, true)')
 
     for (const theme of THEMES) {
       await kf(page, `k.updateSettings({ theme: '${theme}' })`)
@@ -49,7 +51,10 @@ test('screenshot matrix', async () => {
         const dir = join(OUT, theme, size.name)
         mkdirSync(dir, { recursive: true })
         for (const screen of SCREENS) {
-          if (screen === 'play') {
+          if (screen === 'report') {
+            await kf(page, `(k.gameStore.setState({ result: window.__kfReport }), k.go('report'), true)`)
+          } else if (screen === 'play') {
+            // The game screen goes full screen by design, so its shot is the display's size.
             await freePractice(page, { mode: 'flow', startMeasure: 36, endMeasure: 37, tempoPct: 70, visibleSec: 3 })
           } else if (screen === 'score-check') {
             await kf(page, `(k.library.setState({ checkId: 'mia-sebastian' }), k.go('score-check'), true)`)
@@ -60,8 +65,6 @@ test('screenshot matrix', async () => {
           await healthy(page, `${theme}/${size.name}/${screen}`)
           await page.screenshot({ path: join(dir, `${screen}.jpg`), type: 'jpeg', quality: 70 })
         }
-        // The report needs the last result: replay a short run once per size is too slow, so the
-        // report screen above reuses the run from the start (it stays in the store).
       }
     }
     await kf(page, `k.updateSettings({ theme: 'night' })`)

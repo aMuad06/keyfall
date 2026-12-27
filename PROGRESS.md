@@ -76,14 +76,17 @@ The three specs this app is built from are in `docs/specs/`.
   - the session summary says "next run at X%" and lists reviews still due today separately from those due tomorrow.
 - Test progress and attempts were reset afterwards.
 
-## Next
+## v1.0.0 (final run)
 
-1. The user tests octave changes on the GX49 in Free Practice, measures 36·5 → 37 and then 37 → 37·3, and walks through Part 1. Fix what they report.
-2. Watch for a one-off seen once in testing: the detected range jumped to C5 (lowest note 72) and straight back at the end of a run. It hasn't happened since.
-3. The user confirms the flagged cadenza readings (mm. 36 and 46) and approves the chart in Score Check.
-4. Open questions for the user:
-   - stage order after Together in time (currently Memory → pair link → cumulative);
-   - parts that start mid-measure in the cadenza;
-   - the repeat threshold (70%);
-   - 15-minute sessions get only one warm-up review.
-5. The user tests Milestone 9: the themes, Settings, MIDI Learn with the GX49's buttons, and the packaged `.dmg`.
+Everything in the final-run prompt is built. Details are in CHANGELOG.md, DECISIONS.md and docs/score-review.md.
+
+- Software octave shifting (default), the minimap, the replay script, printed measure numbers.
+- Brand: logo, icon, DMG background.
+- Score second pass: no note changed; two flags with playable alternatives in the Review queue.
+- Help screen; error messages with next steps; hot-plug pause; keyboard and MIDI controls on every practice screen.
+- Data safety: versioned save files, backups, Settings → Data.
+- Suites: Vitest unit tests, plus Playwright with real MIDI (integration, hot-plug, every screen, imports, visual matrix, performance, soak).
+
+## Next (needs the owner)
+
+See the checklist in the final report: approve the chart in the Review queue, play Part 1 on the GX49, check an octave shift at a zone change, and check MIDI Learn on the GX49's own buttons.
