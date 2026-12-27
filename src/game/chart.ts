@@ -2,6 +2,11 @@ import { beatToSeconds, bpmAt } from '@/songs/load'
 import type { Hand, Song } from '@/songs/types'
 import { GRADING } from '@/grading/grading.config'
 import type { RefNote } from '@/grading/types'
+import { lowestFor, planZones, settingFor } from '@/songs/zones'
+
+/** Which hands a run plays. The other hand's notes are shown faintly and never judged. */
+export type HandSel = 'both' | 'R' | 'L'
+export const handsOf = (h: HandSel): Hand[] => (h === 'both' ? ['L', 'R'] : [h])
 
 /** One tile. Times are ms from the section start at the practice tempo. */
 export type ChartNote = {
@@ -17,10 +22,21 @@ export type ChartNote = {
   /** Notes sharing a start time share a chord id (drawn joined, completed together). */
   chord: number
   measure: number
+  /** Beat within its measure, 1-based. */
+  beat: number
   label: string
-  /** False when the key isn't on the keyboard at the current range: shown at the edge, not judged. */
+  /** False when the key isn't on the keyboard in its range zone: shown at the edge, not judged. */
   inRange: boolean
+  /** False for the hand that isn't being practised (one-hand runs). */
+  active: boolean
+  /** inRange && active: the notes the judge and the report count. */
+  judged: boolean
+  /** Lowest key of this note's range zone: its lane is key (midi - lowest) of the keyboard. */
+  lowest: number
 }
+
+/** A stretch of the run at one octave setting (ms at the practice tempo). */
+export type ChartZone = { start: number; end: number; firstOnset: number; lowest: number; setting: number; outside: number }
 
 export type Chart = {
   songId: string
@@ -36,7 +52,11 @@ export type Chart = {
   targetBpm: number
   realBpm: number
   beatsPerBar: number
-  section: { startMeasure: number; endMeasure: number }
+  section: { startMeasure: number; endMeasure: number; fromBeat?: number; toBeat?: number }
+  hands: HandSel
+  /** Range zones in time order; one zone when the run fits a single octave setting. */
+  zones: ChartZone[]
+  /** Judged-hand notes that don't fit their zone (shown at the edge, unscored). */
   outOfRange: number
   /** ms per beat at the practice tempo, at the section start. */
   beatMs: number
@@ -46,7 +66,18 @@ export type ChartOptions = {
   tempoPct: number
   startMeasure: number
   endMeasure: number
-  lowest: number
+  /** Sub-measure bounds in song beats (cadenza runs); default: the measures' own bounds. */
+  fromBeat?: number
+  toBeat?: number
+  hands?: HandSel
+  /**
+   * Keyboard range: a fixed lowest key, or automatic range zones (octave changes placed at
+   * rests and held notes). `lowest` alone is shorthand for a fixed range.
+   */
+  octave?: { kind: 'fixed'; lowest: number } | { kind: 'zones'; prefer?: number }
+  lowest?: number
+  /** Lowest key at octave 0 (the device profile's default) and the number of keys. */
+  base?: number
   count: number
 }
 
@@ -61,16 +92,32 @@ export function buildChart(song: Song, o: ChartOptions): Chart {
   const first = song.measures[o.startMeasure - 1]
   const last = song.measures[o.endMeasure - 1]
   if (!first || !last) throw new Error('Section is outside the song')
-  const startBeat = first.startBeat
-  const endBeat = last.startBeat + last.durationBeats
+  const startBeat = o.fromBeat ?? first.startBeat
+  const endBeat = o.toBeat ?? last.startBeat + last.durationBeats
   const scale = 100 / o.tempoPct
   const t0 = beatToSeconds(song, startBeat)
   const ms = (beat: number) => (beatToSeconds(song, beat) - t0) * 1000 * scale
-  const hi = o.lowest + o.count - 1
+  const hands = o.hands ?? 'both'
+  const activeHands = handsOf(hands)
+  const base = o.base ?? 36
 
   const inSection = song.notes
     .filter((n) => n.startBeat >= startBeat - 1e-6 && n.startBeat < endBeat - 1e-6)
     .sort((a, b) => a.startBeat - b.startBeat || a.midi - b.midi)
+
+  // Range zones are planned on the hands being played.
+  const octave = o.octave ?? { kind: 'fixed' as const, lowest: o.lowest ?? base }
+  const zones =
+    octave.kind === 'fixed'
+      ? [{ fromBeat: startBeat, toBeat: endBeat, setting: settingFor(octave.lowest, base), lowest: octave.lowest, outside: 0, firstOnsetBeat: startBeat }]
+      : planZones(
+          inSection.filter((n) => activeHands.includes(n.hand)),
+          { fromBeat: startBeat, toBeat: endBeat },
+          base,
+          o.count,
+          { prefer: octave.prefer },
+        )
+  const zoneFor = (beat: number) => zones.find((z) => beat < z.toBeat - 1e-6) ?? zones[zones.length - 1]
 
   const notes: ChartNote[] = []
   let chord = -1
@@ -82,6 +129,9 @@ export function buildChart(song: Song, o: ChartOptions): Chart {
     }
     const m = song.measures[n.measure - 1]
     const beatIn = m ? n.startBeat - m.startBeat + 1 : 1
+    const zone = zoneFor(n.startBeat)
+    const inRange = n.midi >= zone.lowest && n.midi <= zone.lowest + o.count - 1
+    const active = activeHands.includes(n.hand)
     notes.push({
       i: notes.length,
       id: n.id,
@@ -93,20 +143,28 @@ export function buildChart(song: Song, o: ChartOptions): Chart {
       tap: n.durationBeats < GRADING.tapMaxBeats - 1e-6,
       chord,
       measure: n.measure,
+      beat: +beatIn.toFixed(3),
       label: `Measure ${measureLabel(song, n.measure)}, beat ${+beatIn.toFixed(2)}`,
-      inRange: n.midi >= o.lowest && n.midi <= hi,
+      inRange,
+      active,
+      judged: inRange && active,
+      lowest: zone.lowest,
     })
   }
 
   const chordMap = new Map<number, ChartNote[]>()
-  for (const n of notes) if (n.inRange) (chordMap.get(n.chord) ?? chordMap.set(n.chord, []).get(n.chord)!).push(n)
+  for (const n of notes) if (n.judged) (chordMap.get(n.chord) ?? chordMap.set(n.chord, []).get(n.chord)!).push(n)
 
   const bars: Chart['bars'] = []
   const beats: number[] = []
   for (let i = o.startMeasure; i <= o.endMeasure; i++) {
     const m = song.measures[i - 1]
-    bars.push({ t: ms(m.startBeat), measure: i, label: measureLabel(song, i) })
-    for (let b = 1; b < m.durationBeats - 1e-6; b++) beats.push(ms(m.startBeat + b))
+    if (m.startBeat >= startBeat - 1e-6) bars.push({ t: ms(m.startBeat), measure: i, label: measureLabel(song, i) })
+    else bars.push({ t: 0, measure: i, label: measureLabel(song, i) })
+    for (let b = 1; b < m.durationBeats - 1e-6; b++) {
+      const beat = m.startBeat + b
+      if (beat > startBeat + 1e-6 && beat < endBeat - 1e-6) beats.push(ms(beat))
+    }
   }
 
   const pedal = song.pedal
@@ -127,8 +185,21 @@ export function buildChart(song: Song, o: ChartOptions): Chart {
     targetBpm: (realBpm * o.tempoPct) / 100,
     realBpm,
     beatsPerBar: first.timeSignature[0],
-    section: { startMeasure: o.startMeasure, endMeasure: o.endMeasure },
-    outOfRange: notes.filter((n) => !n.inRange).length,
+    section: {
+      startMeasure: o.startMeasure,
+      endMeasure: o.endMeasure,
+      ...(o.fromBeat !== undefined || o.toBeat !== undefined ? { fromBeat: startBeat, toBeat: endBeat } : {}),
+    },
+    hands,
+    zones: zones.map((z) => ({
+      start: ms(z.fromBeat),
+      end: ms(z.toBeat),
+      firstOnset: ms(z.firstOnsetBeat),
+      lowest: z.lowest,
+      setting: z.setting,
+      outside: z.outside,
+    })),
+    outOfRange: notes.filter((n) => n.active && !n.inRange).length,
     beatMs: (60000 / realBpm) * scale,
   }
 }
@@ -136,5 +207,14 @@ export function buildChart(song: Song, o: ChartOptions): Chart {
 /** The reference ("perfect playing") the report grades against: the judged notes. */
 export const chartReference = (c: Chart): RefNote[] =>
   c.notes
-    .filter((n) => n.inRange)
+    .filter((n) => n.judged)
     .map((n) => ({ id: n.id, midi: n.midi, onMs: n.start, offMs: n.end, tap: n.tap, hand: n.hand, measure: n.measure, label: n.label }))
+
+/** The range zone in effect at song time t. */
+export function zoneAt(c: Chart, t: number): ChartZone {
+  for (const z of c.zones) if (t < z.end) return z
+  return c.zones[c.zones.length - 1]
+}
+
+/** Lowest key for a setting, re-exported for screens that only import the chart. */
+export { lowestFor }

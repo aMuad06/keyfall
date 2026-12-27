@@ -14,9 +14,13 @@ declare global {
         save: (songId: string, attempt: unknown) => Promise<number>
         exportMid: (name: string, bytes: Uint8Array) => Promise<string | null>
       }
+      learning: {
+        get: (songId: string) => Promise<unknown>
+        set: (songId: string, data: unknown) => Promise<void>
+      }
       setFullScreen: (on: boolean) => Promise<void>
       songs: {
-        write: (id: string, name: 'review.json' | 'song.json', content: string) => Promise<string>
+        write: (id: string, name: 'review.json' | 'song.json' | 'parts.json', content: string) => Promise<string>
       }
     }
   }

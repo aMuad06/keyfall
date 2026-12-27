@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { LabelMode } from '@/game/keyboard-renderer'
 import type { GameMode } from '@/game/session'
-import type { Chart } from '@/game/chart'
+import type { Chart, HandSel } from '@/game/chart'
 import type { Attempt } from '@/grading/types'
 import type { Report } from '@/grading/score'
 import { loadSetting, saveSetting } from './persist'
@@ -16,6 +16,7 @@ export type GamePrefs = {
   labels: LabelMode
   countIn: boolean
   loop: boolean
+  hands: HandSel
 }
 
 export const DEFAULT_PREFS: GamePrefs = {
@@ -27,6 +28,7 @@ export const DEFAULT_PREFS: GamePrefs = {
   labels: 'c-only',
   countIn: false,
   loop: false,
+  hands: 'both',
 }
 
 type GameState = {

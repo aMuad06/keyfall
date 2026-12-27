@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { FileMusic, Play, Settings } from 'lucide-react'
+import { FileMusic, GraduationCap, Settings } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
 import { Toaster } from '@/components/ui/sonner'
@@ -13,6 +13,8 @@ import { ScoreCheck } from './score-check/ScoreCheck'
 import { GameScreen } from './game/GameScreen'
 import { ReportScreen } from './report/ReportScreen'
 import { SetupScreen } from './SetupScreen'
+import { LearningPathScreen } from './learn/LearningPathScreen'
+import { PartsEditor } from './learn/PartsEditor'
 import { navigate, toggleOverlay } from './runtime'
 
 const DEV = import.meta.env.DEV
@@ -58,6 +60,8 @@ export function App() {
           {route === 'latency' && <LatencyScreen />}
           {route === 'setup' && <SetupScreen />}
           {route === 'report' && <ReportScreen />}
+          {route === 'learn' && <LearningPathScreen songId="mia-sebastian" />}
+          {route === 'parts' && <PartsEditor songId="mia-sebastian" />}
         </main>
       )}
       {DEV && mirror && (
@@ -87,8 +91,8 @@ function StatusBar() {
         <span className={pedal ? 'text-primary' : 'text-muted-foreground/60'} title="Sustain pedal">
           Pedal
         </span>
-        <Button variant="ghost" size="sm" onClick={() => navigate('play')}>
-          <Play /> Play
+        <Button variant="ghost" size="sm" onClick={() => navigate('learn')}>
+          <GraduationCap /> Learn
         </Button>
         {DEV && (
           <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => navigate('score-check')}>

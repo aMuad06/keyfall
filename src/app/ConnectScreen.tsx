@@ -1,4 +1,5 @@
-import { Activity, AlertTriangle, Cable, Check, Keyboard, Play, RotateCcw, Timer, Volume2 } from 'lucide-react'
+import { Activity, AlertTriangle, Cable, Check, GraduationCap, Keyboard, Play, RotateCcw, Timer, Volume2 } from 'lucide-react'
+import { setActiveStep } from '@/store/learning'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
@@ -20,9 +21,14 @@ export function ConnectScreen() {
             <div className="font-display text-lg font-semibold">Mia &amp; Sebastian's Theme</div>
             <div className="text-sm text-muted-foreground">Justin Hurwitz · arr. Joachim Valente · falling tiles on your GX49</div>
           </div>
-          <Button size="lg" onClick={() => navigate('play')}>
-            <Play /> Play
-          </Button>
+          <div className="flex gap-2">
+            <Button size="lg" variant="secondary" onClick={() => (setActiveStep(null), navigate('play'))}>
+              <Play /> Free Practice
+            </Button>
+            <Button size="lg" onClick={() => navigate('learn')}>
+              <GraduationCap /> Learning Path
+            </Button>
+          </div>
         </CardContent>
       </Card>
       <div className="flex flex-col gap-5">

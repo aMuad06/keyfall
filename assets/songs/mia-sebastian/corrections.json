@@ -676,6 +676,16 @@
         "D2+D3"
       ],
       "reason": "Final octave D, quarter note."
+    },
+    {
+      "op": "flag",
+      "measure": 36,
+      "note": "Cadenza run (printed m. 36): the second group of the right-hand arpeggio was read as E5 then E#5 to match the first group (B C# E E#); no natural is printed. Confirm against the score."
+    },
+    {
+      "op": "flag",
+      "measure": 46,
+      "note": "Final chord (printed m. 38): read as D F A D (no sharp printed on the F). Confirm against the score."
     }
   ]
 }

@@ -1,7 +1,7 @@
 import { app, BrowserWindow, net, protocol, session, shell } from 'electron'
 import { join, normalize, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { registerAttemptIpc, registerSongIpc, registerStoreIpc } from './store'
+import { registerAttemptIpc, registerLearningIpc, registerSongIpc, registerStoreIpc } from './store'
 
 const DEV_URL = process.env['ELECTRON_RENDERER_URL']
 const APP_ORIGIN = 'app://keyfall'
@@ -102,6 +102,7 @@ app.whenReady().then(() => {
   registerStoreIpc()
   registerSongIpc(!!DEV_URL)
   registerAttemptIpc()
+  registerLearningIpc()
   installPermissionHandlers()
   createWindow()
   app.on('activate', () => {

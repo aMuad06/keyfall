@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { ArrowLeft, Crown, Download, Pause, Play, RotateCcw, Star, ZoomIn, ZoomOut } from 'lucide-react'
+import { ArrowLeft, Crosshair, Crown, Download, GraduationCap, Pause, Play, RotateCcw, SkipForward, Star, ZoomIn, ZoomOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { audioContext } from '@/audio/context'
 import { isBlack, noteName } from '@/game/keyboard-layout'
@@ -11,13 +11,15 @@ import { REWARDS, type Grade } from '@/grading/grading.config'
 import type { Report } from '@/grading/score'
 import type { Attempt } from '@/grading/types'
 import { setPrefs, useGame } from '@/store/game'
+import { beginDrill, continueStep, setActiveStep, useLearning } from '@/store/learning'
+import { StageBanner } from '../game/panels'
 import { navigate, piano } from '../runtime'
 
 export function ReportScreen() {
   const result = useGame((s) => s.result)
   const attempts = useGame((s) => s.attempts)
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && navigate('play')
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && navigate(useGame.getState().result?.attempt.step ? 'learn' : 'play')
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
@@ -29,8 +31,16 @@ export function ReportScreen() {
     )
   }
   const { attempt, report, chart } = result
+  const fromPath = !!attempt.step
   const sameSection = attempts.filter(
-    (a) => a.songId === attempt.songId && a.section.startMeasure === attempt.section.startMeasure && a.section.endMeasure === attempt.section.endMeasure && a.summary,
+    (a) =>
+      a.songId === attempt.songId &&
+      a.section.startMeasure === attempt.section.startMeasure &&
+      a.section.endMeasure === attempt.section.endMeasure &&
+      a.section.fromBeat === attempt.section.fromBeat &&
+      a.section.toBeat === attempt.section.toBeat &&
+      (a.hands ?? 'both') === (attempt.hands ?? 'both') &&
+      a.summary,
   )
   const previous = sameSection.filter((a) => a.id !== attempt.id)
   const best = previous.length ? Math.max(...previous.map((a) => a.summary!.closeness)) : null
@@ -39,18 +49,22 @@ export function ReportScreen() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 pb-10">
       <div className="flex items-center justify-between">
-        <Button variant="ghost" size="sm" onClick={() => navigate('play')}>
-          <ArrowLeft /> Back to the song
+        <Button variant="ghost" size="sm" onClick={() => navigate(fromPath ? 'learn' : 'play')}>
+          <ArrowLeft /> {fromPath ? 'Learning Path' : 'Back to the song'}
         </Button>
         <div className="flex gap-2">
           <Button variant="secondary" size="sm" onClick={() => exportMid(attempt, chart)}>
             <Download /> Export .mid
           </Button>
-          <Button size="sm" onClick={() => navigate('play')}>
-            <RotateCcw /> Play again
-          </Button>
+          {!fromPath && (
+            <Button size="sm" onClick={() => navigate('play')}>
+              <RotateCcw /> Play again
+            </Button>
+          )}
         </div>
       </div>
+
+      {fromPath && <StepResultBanner attemptId={attempt.id} />}
 
       <Headline report={report} attempt={attempt} chart={chart} best={best} last={last} />
 
@@ -93,6 +107,74 @@ export function ReportScreen() {
           <ProgressChart attempts={sameSection} currentId={attempt.id} />
         </Section>
       </div>
+    </div>
+  )
+}
+
+/** Learning Path runs: the stage result on top, the next step, and a Spot Drill offer if one is due. */
+function StepResultBanner({ attemptId }: { attemptId: string }) {
+  const last = useLearning((s) => s.lastResult)
+  const song = useLearning((s) => s.song)
+  const [dismissed, setDismissed] = useState(false)
+  const next = () => {
+    const step = continueStep()
+    setActiveStep(step)
+    navigate(step ? 'play' : 'learn') // null: the session just ended, so show its summary
+  }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key === 'Enter' || e.key === ' ') && !(e.target as HTMLElement)?.closest('button')) {
+        e.preventDefault()
+        next()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  if (!last || last.attemptId !== attemptId) return null
+  const offer = last.result.drillOffer
+  const label = (m: number) => {
+    const x = song?.measures[m - 1]
+    return x ? (x.segment ? `${x.number}·${x.segment + 1}` : String(x.number)) : String(m)
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
+        <div className="min-w-0 flex-1">
+          <div className="mb-2 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">{last.step.title}</div>
+          <StageBanner result={last.result} />
+        </div>
+        <div className="flex gap-2">
+          <Button onClick={next}>
+            <SkipForward /> Next step <span className="ml-1 text-xs opacity-70">Enter</span>
+          </Button>
+          <Button variant="ghost" onClick={() => navigate('learn')}>
+            <GraduationCap /> Learning Path
+          </Button>
+        </div>
+      </div>
+      {offer && !dismissed && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-[15px]">
+          <span>
+            Measure {label(offer.measure)}, beat {offer.beat + 1} went wrong in {offer.errorRuns} of your last 4 runs. A short Spot Drill: just that measure, slower, then
+            back in context.
+          </span>
+          <span className="flex gap-2">
+            <Button
+              size="sm"
+              onClick={async () => {
+                await beginDrill(offer)
+                next()
+              }}
+            >
+              <Crosshair /> Drill this spot
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setDismissed(true)}>
+              Not now
+            </Button>
+          </span>
+        </div>
+      )}
     </div>
   )
 }
@@ -180,7 +262,7 @@ function PianoRollCompare({ report, attempt, chart }: { report: Report; attempt:
   const a = report.alignment
 
   const lanes = useMemo(() => {
-    const pitches = [...chart.notes.filter((n) => n.inRange).map((n) => n.midi), ...attempt.events.map((e) => e.midi)]
+    const pitches = [...chart.notes.filter((n) => n.judged).map((n) => n.midi), ...attempt.events.map((e) => e.midi)]
     const lo = Math.min(...pitches) - 2
     const hi = Math.max(...pitches) + 2
     return { lo, hi }
@@ -236,7 +318,7 @@ function PianoRollCompare({ report, attempt, chart }: { report: Report; attempt:
         ctx.fillText(b.label, x(b.t) + 3, 10)
       }
       // Reference: outlined bars
-      const ref = chart.notes.filter((n) => n.inRange)
+      const ref = chart.notes.filter((n) => n.judged)
       ctx.lineWidth = 1.5
       for (const n of ref) {
         ctx.strokeStyle = HAND_COLORS[n.hand]
@@ -296,7 +378,7 @@ function PianoRollCompare({ report, attempt, chart }: { report: Report; attempt:
     const attVoice = piano.player(mode === 'both' ? -1 : 0)
     if (!refVoice || !attVoice) return
     if (mode !== 'attempt')
-      for (const n of chart.notes) if (n.inRange && n.start >= from) refVoice.playAt(n.midi, 72, t0 + (n.start - from) / 1000, Math.max(0.05, (n.end - n.start) / 1000))
+      for (const n of chart.notes) if (n.judged && n.start >= from) refVoice.playAt(n.midi, 72, t0 + (n.start - from) / 1000, Math.max(0.05, (n.end - n.start) / 1000))
     if (mode !== 'reference')
       for (const e of attempt.events) if (e.onMs >= from) attVoice.playAt(e.midi, e.velocity, t0 + (e.onMs - from) / 1000, Math.max(0.05, (e.offMs - e.onMs) / 1000))
     playStart.current = { ctxTime: t0, fromMs: from }
@@ -422,6 +504,7 @@ function Heatmap({ report, chart }: { report: Report; chart: Chart }) {
             style={{ background: v === undefined ? '#2a2d3c' : color(v) }}
             onClick={() => {
               setPrefs({ startMeasure: b.measure, endMeasure: b.measure, loop: true, mode: 'flow' })
+              setActiveStep(null)
               navigate('play')
             }}
           >

@@ -5,6 +5,7 @@ export type RangeResult =
   | { kind: 'calibrated'; lowest: number }
   | { kind: 'rejected'; note: number; reason: string }
   | { kind: 'out-of-range'; note: number } // range changed; now awaiting re-calibration
+  | { kind: 'shifted'; lowest: number } // an expected octave change, confirmed by the note itself
 
 /**
  * Tracks which MIDI notes the physical keys currently send.
@@ -14,6 +15,12 @@ export type RangeResult =
 export class RangeTracker {
   lowest: number | null
   awaiting: boolean
+  /**
+   * Ranges the game expects right now (its range zones). A note outside the current range
+   * that fits one of them is taken as the octave change the player was asked to make, so
+   * play continues without asking for the lowest key again.
+   */
+  expected: number[] = []
 
   constructor(
     readonly keyCount: number,
@@ -37,6 +44,16 @@ export class RangeTracker {
   }
 
   onNote(note: number): RangeResult {
+    if (this.expected.length && (this.awaiting || !this.contains(note))) {
+      const fitsIn = this.expected.filter((lo) => note >= lo && note <= lo + this.keyCount - 1 && lo !== this.lowest)
+      if (fitsIn.length) {
+        const cur = this.lowest ?? fitsIn[0]
+        const lo = fitsIn.reduce((a, b) => (Math.abs(b - cur) < Math.abs(a - cur) ? b : a))
+        this.lowest = lo
+        this.awaiting = false
+        return { kind: 'shifted', lowest: lo }
+      }
+    }
     if (this.awaiting) {
       const pc = ((note % 12) + 12) % 12
       if (this.lowestKeyPitchClass !== undefined && pc !== this.lowestKeyPitchClass) {

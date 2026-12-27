@@ -3,6 +3,7 @@ import { Piano } from '@/audio/piano'
 import { initAudioContext, resumeAudio, type BufferMode } from '@/audio/context'
 import { latencyMonitor } from '@/audio/latency-monitor'
 import { Metronome } from '@/audio/metronome'
+import { Accompaniment } from '@/audio/accompaniment'
 import { CC_SUSTAIN, isPedalDown } from '@/midi/messages'
 import { inputBus } from '@/midi/bus'
 import { MidiManager } from '@/midi/manager'
@@ -82,6 +83,10 @@ export async function startRuntime() {
       useDevice.setState({ lowestNote: r.lowest, calibrating: false, calibrationMessage: null })
       persistDevice()
       toast.success(`Keyboard synced: ${noteName(r.lowest)} to ${noteName(r.lowest + profile.keyCount - 1)}`)
+    } else if (r.kind === 'shifted') {
+      useDevice.setState({ lowestNote: r.lowest, calibrating: false, calibrationMessage: null })
+      persistDevice()
+      toast.success(`Octave change detected: ${noteName(r.lowest)} to ${noteName(r.lowest + profile.keyCount - 1)}`, { id: 'range-shift' })
     } else if (r.kind === 'rejected') {
       useDevice.setState({ calibrationMessage: r.reason })
     } else if (r.kind === 'out-of-range') {
@@ -178,6 +183,28 @@ export function setInputOffset(ms: number | null) {
 export function setAudioOffset(ms: number, persist = false) {
   useDevice.setState({ audioOffsetMs: ms })
   if (persist) persistLatency()
+}
+
+/** The game's range zones right now (current and next); empty when not playing. */
+export function expectRanges(lowests: number[]) {
+  if (range) range.expected = lowests
+}
+
+/** A correct hit on a note only reachable at `lowest`: the keyboard must be there. */
+export function confirmRange(lowest: number) {
+  const s = useDevice.getState()
+  if (s.lowestNote === lowest) return
+  range.lowest = lowest
+  range.awaiting = false
+  useDevice.setState({ lowestNote: lowest, calibrating: false, calibrationMessage: null })
+  persistDevice()
+}
+
+export let accompaniment: Accompaniment | null = null
+/** Created on first use (one-hand stages with accompaniment switched on). */
+export function getAccompaniment(): Accompaniment {
+  accompaniment ??= new Accompaniment()
+  return accompaniment
 }
 
 export function navigate(route: Route) {

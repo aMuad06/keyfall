@@ -1,0 +1,360 @@
+{
+  "version": 1,
+  "songId": "mia-sebastian",
+  "chaining": "forward",
+  "parts": [
+    {
+      "id": "b0-12",
+      "name": "Part 1 · mm. 1–4",
+      "startMeasure": 1,
+      "endMeasure": 4,
+      "fromBeat": 0,
+      "toBeat": 12,
+      "octaveSetting": {
+        "L": 0,
+        "R": 0,
+        "both": 0
+      },
+      "bothOutside": 0
+    },
+    {
+      "id": "b12-24",
+      "name": "Part 2 · mm. 5–8",
+      "startMeasure": 5,
+      "endMeasure": 8,
+      "fromBeat": 12,
+      "toBeat": 24,
+      "octaveSetting": {
+        "L": 0,
+        "R": 0,
+        "both": 0
+      },
+      "bothOutside": 0,
+      "repeatOf": "b0-12"
+    },
+    {
+      "id": "b24-36",
+      "name": "Part 3 · mm. 9–12",
+      "startMeasure": 9,
+      "endMeasure": 12,
+      "fromBeat": 24,
+      "toBeat": 36,
+      "octaveSetting": {
+        "L": 0,
+        "R": 0,
+        "both": 0
+      },
+      "bothOutside": 0
+    },
+    {
+      "id": "b36-48",
+      "name": "Part 4 · mm. 13–16",
+      "startMeasure": 13,
+      "endMeasure": 16,
+      "fromBeat": 36,
+      "toBeat": 48,
+      "octaveSetting": {
+        "L": 0,
+        "R": 0,
+        "both": 0
+      },
+      "bothOutside": 0,
+      "repeatOf": "b24-36"
+    },
+    {
+      "id": "b48-60",
+      "name": "Part 5 · mm. 17–20",
+      "startMeasure": 17,
+      "endMeasure": 20,
+      "fromBeat": 48,
+      "toBeat": 60,
+      "octaveSetting": {
+        "L": 0,
+        "R": 0,
+        "both": 0
+      },
+      "bothOutside": 0
+    },
+    {
+      "id": "b60-72",
+      "name": "Part 6 · mm. 21–24",
+      "startMeasure": 21,
+      "endMeasure": 24,
+      "fromBeat": 60,
+      "toBeat": 72,
+      "octaveSetting": {
+        "L": 0,
+        "R": 0,
+        "both": 0
+      },
+      "bothOutside": 0
+    },
+    {
+      "id": "b72-84",
+      "name": "Part 7 · mm. 25–28",
+      "startMeasure": 25,
+      "endMeasure": 28,
+      "fromBeat": 72,
+      "toBeat": 84,
+      "octaveSetting": {
+        "L": 0,
+        "R": 0,
+        "both": 0
+      },
+      "bothOutside": 0
+    },
+    {
+      "id": "b84-96",
+      "name": "Part 8 · mm. 29–32",
+      "startMeasure": 29,
+      "endMeasure": 32,
+      "fromBeat": 84,
+      "toBeat": 96,
+      "octaveSetting": {
+        "L": -1,
+        "R": 0,
+        "both": 0
+      },
+      "bothOutside": 1
+    },
+    {
+      "id": "b96-105",
+      "name": "Part 9 · mm. 33–35",
+      "startMeasure": 33,
+      "endMeasure": 35,
+      "fromBeat": 96,
+      "toBeat": 105,
+      "octaveSetting": {
+        "L": 0,
+        "R": 0,
+        "both": 0
+      },
+      "bothOutside": 0
+    },
+    {
+      "id": "b105-112",
+      "name": "Part 10 · Cadenza run 1",
+      "startMeasure": 36,
+      "endMeasure": 36,
+      "fromBeat": 105,
+      "toBeat": 112,
+      "cadenza": true,
+      "octaveSetting": {
+        "L": 0,
+        "R": 0,
+        "both": 0
+      },
+      "bothOutside": 0
+    },
+    {
+      "id": "b112-121.5",
+      "name": "Part 11 · Cadenza run 2",
+      "startMeasure": 36,
+      "endMeasure": 37,
+      "fromBeat": 112,
+      "toBeat": 121.5,
+      "cadenza": true,
+      "octaveSetting": {
+        "L": -1,
+        "R": 2,
+        "both": 2
+      },
+      "bothOutside": 2
+    },
+    {
+      "id": "b121.5-131.5",
+      "name": "Part 12 · Cadenza run 3",
+      "startMeasure": 37,
+      "endMeasure": 37,
+      "fromBeat": 121.5,
+      "toBeat": 131.5,
+      "cadenza": true,
+      "octaveSetting": {
+        "L": 2,
+        "R": 2,
+        "both": 2
+      },
+      "bothOutside": 0
+    },
+    {
+      "id": "b131.5-141.5",
+      "name": "Part 13 · Cadenza run 4",
+      "startMeasure": 37,
+      "endMeasure": 37,
+      "fromBeat": 131.5,
+      "toBeat": 141.5,
+      "cadenza": true,
+      "octaveSetting": {
+        "L": 2,
+        "R": 2,
+        "both": 2
+      },
+      "bothOutside": 0
+    },
+    {
+      "id": "b141.5-150.5",
+      "name": "Part 14 · Cadenza run 5",
+      "startMeasure": 38,
+      "endMeasure": 38,
+      "fromBeat": 141.5,
+      "toBeat": 150.5,
+      "cadenza": true,
+      "octaveSetting": {
+        "L": -1,
+        "R": 1,
+        "both": 1
+      },
+      "bothOutside": 2
+    },
+    {
+      "id": "b150.5-156.5",
+      "name": "Part 15 · Cadenza run 6",
+      "startMeasure": 39,
+      "endMeasure": 39,
+      "fromBeat": 150.5,
+      "toBeat": 156.5,
+      "cadenza": true,
+      "octaveSetting": {
+        "L": 1,
+        "R": 1,
+        "both": 1
+      },
+      "bothOutside": 0
+    },
+    {
+      "id": "b156.5-163",
+      "name": "Part 16 · Cadenza run 7",
+      "startMeasure": 40,
+      "endMeasure": 40,
+      "fromBeat": 156.5,
+      "toBeat": 163,
+      "cadenza": true,
+      "octaveSetting": {
+        "L": 0,
+        "R": 0,
+        "both": 0
+      },
+      "bothOutside": 0
+    },
+    {
+      "id": "b163-166",
+      "name": "Part 17 · Cadenza run 8",
+      "startMeasure": 41,
+      "endMeasure": 41,
+      "fromBeat": 163,
+      "toBeat": 166,
+      "cadenza": true,
+      "octaveSetting": {
+        "L": 0,
+        "R": 0,
+        "both": 0
+      },
+      "bothOutside": 0
+    },
+    {
+      "id": "b166-178",
+      "name": "Part 18 · Cadenza run 9",
+      "startMeasure": 42,
+      "endMeasure": 42,
+      "fromBeat": 166,
+      "toBeat": 178,
+      "cadenza": true,
+      "octaveSetting": {
+        "L": 0,
+        "R": 0,
+        "both": 0
+      },
+      "bothOutside": 0
+    },
+    {
+      "id": "b178-188.5",
+      "name": "Part 19 · Cadenza run 10",
+      "startMeasure": 42,
+      "endMeasure": 42,
+      "fromBeat": 178,
+      "toBeat": 188.5,
+      "cadenza": true,
+      "octaveSetting": {
+        "L": 1,
+        "R": 1,
+        "both": 1
+      },
+      "bothOutside": 0
+    },
+    {
+      "id": "b188.5-208.5",
+      "name": "Part 20 · Cadenza run 11",
+      "startMeasure": 43,
+      "endMeasure": 43,
+      "fromBeat": 188.5,
+      "toBeat": 208.5,
+      "cadenza": true,
+      "octaveSetting": {
+        "L": 1,
+        "R": 2,
+        "both": 2
+      },
+      "bothOutside": 1
+    },
+    {
+      "id": "b208.5-211.5",
+      "name": "Part 21 · Cadenza run 12",
+      "startMeasure": 44,
+      "endMeasure": 44,
+      "fromBeat": 208.5,
+      "toBeat": 211.5,
+      "cadenza": true,
+      "octaveSetting": {
+        "L": -1,
+        "R": -1,
+        "both": -1
+      },
+      "bothOutside": 0
+    },
+    {
+      "id": "b211.5-219.5",
+      "name": "Part 22 · Cadenza run 13",
+      "startMeasure": 45,
+      "endMeasure": 45,
+      "fromBeat": 211.5,
+      "toBeat": 219.5,
+      "cadenza": true,
+      "octaveSetting": {
+        "L": -1,
+        "R": -1,
+        "both": -1
+      },
+      "bothOutside": 0
+    },
+    {
+      "id": "b219.5-227.5",
+      "name": "Part 23 · Cadenza run 14",
+      "startMeasure": 45,
+      "endMeasure": 45,
+      "fromBeat": 219.5,
+      "toBeat": 227.5,
+      "cadenza": true,
+      "octaveSetting": {
+        "L": 1,
+        "R": 1,
+        "both": 1
+      },
+      "bothOutside": 0
+    },
+    {
+      "id": "b227.5-230.5",
+      "name": "Part 24 · Cadenza run 15",
+      "startMeasure": 46,
+      "endMeasure": 46,
+      "fromBeat": 227.5,
+      "toBeat": 230.5,
+      "cadenza": true,
+      "octaveSetting": {
+        "L": 0,
+        "R": 2,
+        "both": 1
+      },
+      "bothOutside": 2
+    }
+  ]
+}

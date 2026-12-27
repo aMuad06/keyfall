@@ -43,3 +43,20 @@ When OMR drops a passage, re-transcribe it in `corrections.json` instead of patc
 
 Write sounding pitch (apply 8va yourself) and say so in `reason`. The Mia & Sebastian cadenza (parsed measures 36–46) is transcribed this way,
 with one `reason` per segment describing what's on the page and any reading that needs a second look.
+
+## Learning Path parts (`parts.json`)
+
+`node scripts/propose-parts.mjs assets/songs/<song> [--write]` prints the parts Keyfall proposes and with `--write` saves them as
+`parts.json`. Proposal: phrase-sized groups of ordinary measures (2–8, 4 preferred; cuts favour held notes and rests at the bar
+line and the 4-bar grid), the cadenza as its own runs (each parsed segment, split to at most 28 notes, tiny pieces merged), and any
+part split again inside the measure until each hand fits 49 keys at one octave setting. Each part stores its octave setting for
+the right hand, the left hand and both together (the hands use the together setting whenever they fit there), and `repeatOf` for
+parts at least 70% identical to an earlier one. The Parts Editor (Learning Path → Edit parts) edits the bar-line cuts and saves the
+file in development (and always to the player's own store).
+
+## Testing without the keyboard
+
+`node scripts/iac-replay.mjs assets/songs/<song> --measures 1-4 --tempo 50 --hands R [--late 100] [--jitter 30] [--speed 0.9]
+[--hold 0.5] [--wrong-every 5]` plays the song as MIDI into the macOS IAC bus (enable it in Audio MIDI Setup → MIDI Studio →
+IAC Driver → "Device is online"), or into a virtual port with `--virtual`. Pick that port under MIDI input in Keyfall, start a
+run, then run the script. Dev-only: it uses the `@julusian/midi` devDependency, never bundled into the app.

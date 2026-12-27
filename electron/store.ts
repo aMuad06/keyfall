@@ -36,7 +36,7 @@ export function registerStoreIpc() {
  * assets/songs/<id>/ (so reviews and approved charts are tracked in git); packaged builds
  * write to userData/songs/<id>/. Only these file names, only simple ids.
  */
-const SONG_FILES = new Set(['review.json', 'song.json'])
+const SONG_FILES = new Set(['review.json', 'song.json', 'parts.json'])
 
 export function registerSongIpc(isDev: boolean) {
   ipcMain.handle('songs:write', (_e, id: string, name: string, content: string) => {
@@ -87,5 +87,30 @@ export function registerAttemptIpc() {
   })
   ipcMain.handle('win:fullscreen', (e, on: boolean) => {
     BrowserWindow.fromWebContents(e.sender)?.setFullScreen(on)
+  })
+}
+
+/**
+ * Learning Path progress (and the player's edited parts plan), one JSON file per song in
+ * userData/learning/, next to the attempts it links to.
+ */
+export function registerLearningIpc() {
+  const dir = () => join(app.getPath('userData'), 'learning')
+  const fileFor = (songId: string) => {
+    if (!/^[a-z0-9-]+$/.test(songId)) throw new Error('Bad song id')
+    return join(dir(), `${songId}.json`)
+  }
+  ipcMain.handle('learning:get', (_e, songId: string) => {
+    try {
+      return JSON.parse(readFileSync(fileFor(songId), 'utf8'))
+    } catch {
+      return null
+    }
+  })
+  ipcMain.handle('learning:set', (_e, songId: string, data: unknown) => {
+    mkdirSync(dir(), { recursive: true })
+    const f = fileFor(songId)
+    writeFileSync(`${f}.tmp`, JSON.stringify(data))
+    renameSync(`${f}.tmp`, f)
   })
 }

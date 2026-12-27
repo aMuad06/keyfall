@@ -14,6 +14,8 @@ export type SongSource = {
   corrections: Corrections
   layout: Layout | null
   review: Review
+  /** Learning Path parts saved from the Parts Editor (assets/songs/<id>/parts.json). */
+  parts: unknown | null
 }
 
 /** Songs bundled with the app. Imports (Milestone 8) will add to this. */
@@ -42,6 +44,7 @@ export async function loadSongSource(id: string): Promise<SongSource> {
     corrections: (await fetchOptional<Corrections>(`${base}/corrections.json`)) ?? { version: 1, ops: [] },
     layout: await fetchOptional<Layout>(`${base}/layout.json`),
     review: (await fetchOptional<Review>(`${base}/review.json`)) ?? { measures: {} },
+    parts: await fetchOptional<unknown>(`${base}/parts.json`),
   }
 }
 

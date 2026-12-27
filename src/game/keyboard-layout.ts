@@ -99,11 +99,21 @@ export function laneRect(stage: Stage, midi: number): { x: number; w: number } |
 }
 
 /**
+ * The lane for a note whose range zone starts at `lowest`. Range zones move in whole octaves
+ * and every window runs C to C, so the key geometry is identical: the note sits on physical
+ * key (midi - lowest), even before the keyboard below has switched to that zone.
+ */
+export function laneAt(stage: Stage, midi: number, lowest: number): { x: number; w: number } | null {
+  const k = stage.keys[midi - lowest]
+  return k ? { x: k.x, w: k.w } : null
+}
+
+/**
  * Where a tile is drawn, from the clock (never accumulated per frame): its bottom edge
  * reaches the strike line at `start`, its top edge at `end`.
  */
-export function tileRect(stage: Stage, midi: number, start: number, end: number, nowMs: number, pxPerMs: number, minH = 0) {
-  const lane = laneRect(stage, midi)
+export function tileRect(stage: Stage, midi: number, start: number, end: number, nowMs: number, pxPerMs: number, minH = 0, lowest?: number) {
+  const lane = lowest === undefined ? laneRect(stage, midi) : laneAt(stage, midi, lowest)
   if (!lane) return null
   const bottom = stage.strikeY - (start - nowMs) * pxPerMs
   const h = Math.max(minH, (end - start) * pxPerMs)

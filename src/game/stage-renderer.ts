@@ -1,6 +1,7 @@
 import { drawKeyboard, type KeyboardStyle, type KeyHighlight, type LabelMode } from './keyboard-renderer'
-import { isBlack, noteName, tileRect, type Stage } from './keyboard-layout'
-import type { ChartNote } from './chart'
+import { isBlack, laneAt, noteName, tileRect, type Stage } from './keyboard-layout'
+import { zoneAt, type ChartNote } from './chart'
+import { pressInstruction, settingLabel } from '@/songs/zones'
 import { HAND_COLORS, WRONG_COLOR, type GameSession } from './session'
 import type { JudgmentKind } from './judge'
 
@@ -8,8 +9,10 @@ export type StageView = {
   session: GameSession
   pxPerMs: number
   labels: LabelMode
-  /** Semitones the keyboard is shifted from its default range, for the octave LEDs. */
-  octaveShift: number
+  /** The GX49's octave setting as last detected from its notes (null = unknown). */
+  deviceSetting: number | null
+  /** One-hand runs: hide the other hand's outlines instead of showing them faintly. */
+  hideOther?: boolean
   pressed: ReadonlyMap<number, number> // live keys -> velocity
   pedalDown: boolean
   outlines: boolean
@@ -88,6 +91,27 @@ export function drawStage(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
     ctx.fillText(b.label, stage.keysX - 8, y)
   }
 
+  // --- range-zone changes: a dashed line where the octave setting changes ---
+  for (let zi = 1; zi < chart.zones.length; zi++) {
+    const z = chart.zones[zi]
+    const y = yAt(z.start)
+    if (y < -20 || y > strikeY) continue
+    ctx.strokeStyle = 'rgba(242,181,68,0.75)'
+    ctx.setLineDash([6, 5])
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    ctx.moveTo(stage.keysX, Math.round(y) + 0.5)
+    ctx.lineTo(stage.keysX + stage.keysW, Math.round(y) + 0.5)
+    ctx.stroke()
+    ctx.setLineDash([])
+    ctx.font = '700 11px -apple-system, sans-serif'
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'bottom'
+    ctx.fillStyle = 'rgba(242,181,68,0.95)'
+    const d = z.setting - chart.zones[zi - 1].setting
+    ctx.fillText(`${settingLabel(z.setting)} here  (octave ${d > 0 ? '+' : '−'}${Math.abs(d) > 1 ? ` ×${Math.abs(d)}` : ''})`, stage.keysX + 8, y - 3)
+  }
+
   // --- pedal lane ---
   const pl = stage.pedal
   ctx.fillStyle = '#0e1120'
@@ -130,6 +154,7 @@ export function drawStage(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
   }
 
   // --- keyboard ---
+  const kbLowest = stage.keys[0].midi
   const pressed = new Map<number, KeyHighlight>()
   const wrong = new Set<number>()
   for (const [midi, vel] of v.pressed) {
@@ -141,7 +166,7 @@ export function drawStage(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
   const preGlow = new Map<number, KeyHighlight>()
   if (session.mode !== 'listen') {
     for (const n of visible) {
-      if (!n.inRange || judge.state[n.i].status !== 'pending') continue
+      if (!n.judged || n.lowest !== kbLowest || judge.state[n.i].status !== 'pending') continue
       const lead = n.start - now
       if (lead > chart.beatMs || lead < -60) continue
       const strength = session.isStartTile(n) ? 0.6 + 0.4 * Math.sin(performance.now() / 180) ** 2 : 1 - Math.max(0, lead) / chart.beatMs
@@ -149,7 +174,7 @@ export function drawStage(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
       if (!cur || cur.strength < strength) preGlow.set(n.midi, { color: HAND_COLORS[n.hand], strength })
     }
   } else {
-    for (const n of visible) if (n.inRange && n.start <= now && now < n.end) pressed.set(n.midi, { color: HAND_COLORS[n.hand], strength: 0.8 })
+    for (const n of visible) if (n.judged && n.lowest === kbLowest && n.start <= now && now < n.end) pressed.set(n.midi, { color: HAND_COLORS[n.hand], strength: 0.8 })
   }
   ctx.save()
   ctx.translate(stage.keysX, strikeY)
@@ -186,22 +211,23 @@ export function drawStage(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
     ctx.fillText(LABEL_TEXT[l.kind], k.x + k.w / 2, strikeY - 28 - p * 16)
   }
 
-  // --- out-of-range notice (octave zones come with Milestone 7) ---
-  const upcoming = chart.notes.find((n) => !n.inRange && n.start > now && n.start < now + 3000)
-  if (upcoming && session.mode !== 'listen') {
-    const above = upcoming.midi > stage.keys.at(-1)!.midi
-    const msg = `${noteName(upcoming.midi)} is ${above ? 'above' : 'below'} your keyboard: shown at the ${above ? 'right' : 'left'} edge, not scored`
-    ctx.font = '600 13px -apple-system, sans-serif'
-    const w = ctx.measureText(msg).width + 28
-    const x = stage.keysX + (stage.keysW - w) / 2
-    ctx.fillStyle = 'rgba(143,134,179,0.18)'
-    ctx.beginPath()
-    ctx.roundRect(x, 12, w, 28, 14)
-    ctx.fill()
-    ctx.fillStyle = '#cfc8ee'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(msg, x + w / 2, 26)
+  // --- range banners: an octave change coming up, the keyboard on the wrong octave, notes off the keys ---
+  if (session.mode !== 'listen') {
+    const zone = zoneAt(chart, now)
+    const next = chart.zones.find((z) => z.start > now)
+    const lead = next ? next.start - now : Infinity
+    if (next && lead < Math.max(4000, chart.beatMs * 4)) {
+      const secs = Math.max(0, lead / 1000)
+      pill(ctx, stage, 12, `${pressInstruction(zone.setting, next.setting)} at the dashed line · ${secs.toFixed(1)} s`, 'amber')
+    } else if (v.deviceSetting !== null && v.deviceSetting !== zone.setting && session.phase !== 'finished') {
+      pill(ctx, stage, 12, `Your GX49 seems to be at ${settingLabel(v.deviceSetting).toLowerCase()}. ${pressInstruction(v.deviceSetting, zone.setting)}.`, 'amber')
+    } else {
+      const upcoming = chart.notes.find((n) => n.active && !n.inRange && n.start > now && n.start < now + 3000)
+      if (upcoming) {
+        const above = upcoming.midi > upcoming.lowest + stage.keys.length - 1
+        pill(ctx, stage, 12, `${noteName(upcoming.midi)} is ${above ? 'above' : 'below'} the keyboard here: shown at the ${above ? 'right' : 'left'} edge, not scored`, 'muted')
+      }
+    }
   }
 
   // --- start tile hint / failure freeze ---
@@ -245,10 +271,20 @@ function drawTile(ctx: CanvasRenderingContext2D, stage: Stage, v: StageView, n: 
   const { session } = v
   const st = session.judge.state[n.i]
   const minH = Math.max(10, stage.keys[0].w * 0.45)
-  if (!n.inRange) return drawOutOfRange(ctx, stage, v, n, now, minH)
-  const r = tileRect(stage, n.midi, n.start, n.end, now, v.pxPerMs, minH)
+  if (!n.inRange) return n.active ? drawOutOfRange(ctx, stage, v, n, now, minH) : undefined
+  const r = tileRect(stage, n.midi, n.start, n.end, now, v.pxPerMs, minH, n.lowest)
   if (!r) return
   const color = HAND_COLORS[n.hand]
+  if (!n.active) {
+    // The hand not being practised: a faint outline so the music's shape stays visible.
+    if (v.hideOther) return
+    ctx.strokeStyle = rgba(color, 0.32)
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.roundRect(r.x + 2.5, r.y + 0.5, r.w - 5, r.h - 1, Math.min(6, r.w * 0.3))
+    ctx.stroke()
+    return
+  }
   const black = isBlack(n.midi)
   const inset = black ? 1 : 2.5
   const x = r.x + inset
@@ -345,12 +381,13 @@ function drawTile(ctx: CanvasRenderingContext2D, stage: Stage, v: StageView, n: 
 function drawChordBridges(ctx: CanvasRenderingContext2D, stage: Stage, v: StageView, notes: ChartNote[], now: number) {
   const byChord = new Map<number, ChartNote[]>()
   for (const n of notes) {
-    if (!n.inRange || v.session.judge.state[n.i].status !== 'pending') continue
+    if (!n.judged || v.session.judge.state[n.i].status !== 'pending') continue
     ;(byChord.get(n.chord) ?? byChord.set(n.chord, []).get(n.chord)!).push(n)
   }
   for (const group of byChord.values()) {
     if (group.length < 2) continue
-    const rects = group.map((n) => stage.byMidi.get(n.midi)!).filter(Boolean)
+    const rects = group.map((n) => laneAt(stage, n.midi, n.lowest)!).filter(Boolean)
+    if (!rects.length) continue
     const x0 = Math.min(...rects.map((k) => k.x + k.w / 2))
     const x1 = Math.max(...rects.map((k) => k.x + k.w / 2))
     const y = stage.strikeY - (group[0].start - now) * v.pxPerMs
@@ -362,7 +399,7 @@ function drawChordBridges(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
 
 /** Notes outside the current range: a muted chip at the nearest edge with the note name. */
 function drawOutOfRange(ctx: CanvasRenderingContext2D, stage: Stage, v: StageView, n: ChartNote, now: number, minH: number) {
-  const above = n.midi > stage.keys.at(-1)!.midi
+  const above = n.midi > n.lowest + stage.keys.length - 1
   const w = Math.max(30, stage.keys[0].w * 1.3)
   const x = above ? stage.keysX + stage.keysW - w - 2 : stage.keysX + 2
   const bottom = stage.strikeY - (n.start - now) * v.pxPerMs
@@ -411,8 +448,10 @@ function drawControlStrip(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
     ctx.fillText(label, wx + ww / 2, wy + wh + 4)
   }
 
-  // Octave LEDs: -3..+3, lit at the detected shift.
-  const oct = Math.round(v.octaveShift / 12)
+  // Octave LEDs: -3..+3, lit at the setting this part of the song needs; a ring marks the
+  // keyboard's detected setting when it differs.
+  const oct = zoneAt(v.session.chart, v.session.now()).setting
+  const dev = v.deviceSetting
   const ledY = y + h * 0.14
   const span = w * 0.8
   ctx.font = '600 8px -apple-system, sans-serif'
@@ -427,6 +466,13 @@ function drawControlStrip(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
     ctx.beginPath()
     ctx.arc(cx, ledY + 3, lit ? 3.2 : 2.4, 0, Math.PI * 2)
     ctx.fill()
+    if (dev !== null && dev !== oct && i === dev) {
+      ctx.strokeStyle = 'rgba(255,107,117,0.9)'
+      ctx.lineWidth = 1.2
+      ctx.beginPath()
+      ctx.arc(cx, ledY + 3, 4.6, 0, Math.PI * 2)
+      ctx.stroke()
+    }
   }
 
   // Pedal icon
@@ -436,4 +482,18 @@ function drawControlStrip(ctx: CanvasRenderingContext2D, stage: Stage, v: StageV
   ctx.beginPath()
   ctx.roundRect(px - 9, py - 6, 18, 10, [5, 5, 2, 2])
   ctx.fill()
+}
+
+function pill(ctx: CanvasRenderingContext2D, stage: Stage, y: number, msg: string, tone: 'amber' | 'muted') {
+  ctx.font = '600 13px -apple-system, sans-serif'
+  const w = ctx.measureText(msg).width + 28
+  const x = stage.keysX + (stage.keysW - w) / 2
+  ctx.fillStyle = tone === 'amber' ? 'rgba(242,181,68,0.16)' : 'rgba(143,134,179,0.18)'
+  ctx.beginPath()
+  ctx.roundRect(x, y, w, 28, 14)
+  ctx.fill()
+  ctx.fillStyle = tone === 'amber' ? '#f6d08a' : '#cfc8ee'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(msg, x + w / 2, y + 14)
 }

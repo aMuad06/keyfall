@@ -11,7 +11,11 @@ export type Attempt = {
   createdAt: string
   mode: AttemptMode
   practiceTempoPct: number
-  section: { startMeasure: number; endMeasure: number }
+  section: { startMeasure: number; endMeasure: number; fromBeat?: number; toBeat?: number }
+  /** Hands played (one-hand practice is graded on that hand only). Absent = both. */
+  hands?: 'both' | 'R' | 'L'
+  /** Set when the run was a Learning Path step. */
+  step?: { kind: string; partId?: string; stage?: number }
   inputOffsetMs: number
   events: PlayedNote[]
   pedal: { downAt: number; upAt: number }[]

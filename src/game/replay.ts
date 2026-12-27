@@ -19,7 +19,7 @@ export type ReplayOptions = {
  */
 export function replay(session: GameSession, o: ReplayOptions = {}): Promise<void> {
   const { lateMs = 0, speed = 1, holdFactor = 1, wrongEvery = 0 } = o
-  const notes = session.chart.notes.filter((n) => n.inRange)
+  const notes = session.chart.notes.filter((n) => n.judged)
   if (!notes.length || session.phase !== 'ready') return Promise.resolve()
   const first = notes[0].start
   // With a count-in the clock runs on its own, so even the first chord can be late.

@@ -6,7 +6,7 @@ import type { BufferMode } from '@/audio/context'
 export type MidiStatus = 'initializing' | 'unsupported' | 'denied' | 'searching' | 'connected'
 export type AudioStatus = 'loading' | 'ready' | 'error'
 
-export type Route = 'setup' | 'connect' | 'latency' | 'score-check' | 'play' | 'report'
+export type Route = 'setup' | 'connect' | 'latency' | 'score-check' | 'play' | 'report' | 'learn' | 'parts'
 
 type DeviceState = {
   midiStatus: MidiStatus

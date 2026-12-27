@@ -4,6 +4,7 @@ import { inputBus, type BusEvent } from '@/midi/bus'
 import type { Attempt, AttemptMode, PlayedNote } from '@/grading/types'
 import type { Metronome } from '@/audio/metronome'
 import type { Piano } from '@/audio/piano'
+import type { Accompaniment } from '@/audio/accompaniment'
 import type { Chart, ChartNote } from './chart'
 import { LiveJudge, type JudgmentKind } from './judge'
 
@@ -20,6 +21,12 @@ export type SessionOptions = {
   metronome: Metronome
   onFinish: (s: GameSession, attempt: Attempt | null) => void
   onFail?: (s: GameSession) => void
+  /** One-hand runs only: the app plays the other hand softly. Never graded. */
+  accompany?: Accompaniment | null
+  /** A correct hit: evidence of where the keyboard's range is. */
+  onHit?: (n: ChartNote) => void
+  /** Recorded on the Attempt (Learning Path steps). */
+  step?: Attempt['step']
 }
 
 /** Short-lived visual effects, read by the renderer and pruned there. */
@@ -57,10 +64,13 @@ export class GameSession {
   private pedalDown: number | null = null
   private unsubscribe: (() => void) | null = null
   private finishedAttempt: Attempt | null = null
+  private accompanied = 0 // index into accompNotes of the next note to play
+  private readonly accompNotes: ChartNote[]
 
   constructor(readonly o: SessionOptions) {
     this.judge = new LiveJudge(o.chart, o.mode === 'wait')
     this.readyAt = o.chart.chords[0]?.[0].start ?? 0
+    this.accompNotes = o.accompany && o.chart.hands !== 'both' && o.mode !== 'listen' ? o.chart.notes.filter((n) => !n.active) : []
   }
 
   get mode() {
@@ -79,6 +89,7 @@ export class GameSession {
     this.unsubscribe?.()
     this.unsubscribe = null
     if (this.o.mode === 'listen') this.o.piano.stopAll()
+    this.o.accompany?.stop()
   }
 
   private audioNow(perf = performance.now()) {
@@ -113,12 +124,17 @@ export class GameSession {
         if (this.o.mode === 'classic') return this.fail(j.midi, 'miss', t)
       }
     }
+    // Accompaniment: the other hand sounds as the clock passes it (so it waits in Wait mode).
+    while (this.accompanied < this.accompNotes.length && this.accompNotes[this.accompanied].start <= t) {
+      const n = this.accompNotes[this.accompanied++]
+      if (t - n.start < 120) this.o.accompany!.play(n.midi, (n.end - n.start) / 1000)
+    }
     const done = this.o.mode === 'listen' ? t > this.chart.endMs + END_PAD_MS : this.judge.finished && t > this.lastEnd() + END_PAD_MS
     if (done) this.finish()
   }
 
   private lastEnd() {
-    return Math.max(0, ...this.chart.notes.filter((n) => n.inRange).map((n) => n.end))
+    return Math.max(0, ...this.chart.notes.filter((n) => n.judged).map((n) => n.end))
   }
 
   /** Space/Enter: start the count-in (if on) or nothing (the start tile waits for its key). */
@@ -169,7 +185,7 @@ export class GameSession {
     this.phase = 'playing'
     const ctx = audioContext()
     const base = ctx.currentTime + lead / 1000 - outputDelaySec(this.o.audioOffsetMs)
-    for (const n of c.notes) this.o.piano.playAt(n.midi, 72, base + n.start / 1000, Math.max(0.05, (n.end - n.start) / 1000))
+    for (const n of c.notes) if (n.active) this.o.piano.playAt(n.midi, 72, base + n.start / 1000, Math.max(0.05, (n.end - n.start) / 1000))
   }
 
   private onInput(e: BusEvent) {
@@ -215,6 +231,7 @@ export class GameSession {
       if (this.o.mode === 'classic') this.fail(e.note, 'wrong', t)
     } else {
       this.effects.keys.set(e.note, { color: HAND_COLORS[j.note!.hand], wrong: false })
+      this.o.onHit?.(j.note!)
     }
   }
 
@@ -249,6 +266,8 @@ export class GameSession {
           mode: this.o.mode as AttemptMode,
           practiceTempoPct: this.chart.tempoPct,
           section: this.chart.section,
+          ...(this.chart.hands !== 'both' ? { hands: this.chart.hands } : {}),
+          ...(this.o.step ? { step: this.o.step } : {}),
           inputOffsetMs: this.o.inputOffsetMs,
           events: [...this.events].sort((a, b) => a.onMs - b.onMs),
           pedal: this.pedal,
@@ -266,6 +285,13 @@ export class GameSession {
   /** Is this chart note's tile the start tile (resting on the strike line, pulsing)? */
   isStartTile(n: ChartNote): boolean {
     return this.phase === 'ready' && this.judge.nextChord()?.includes(n) === true
+  }
+
+  /** Wait mode: did every chord get played without a wrong key? */
+  waitResult(): { wrong: number; notes: number; clean: boolean } {
+    const c = this.judge.counts
+    const notes = this.chart.notes.filter((n) => n.judged).length
+    return { wrong: c.wrong, notes, clean: c.wrong === 0 && this.judge.finished }
   }
 
   /** Wait mode: pitch-only accuracy for the summary. */
